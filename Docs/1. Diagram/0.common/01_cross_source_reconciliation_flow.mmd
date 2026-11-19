@@ -1,0 +1,55 @@
+sequenceDiagram
+    autonumber
+    participant POS as Hệ Thống Quầy POS (SQL Server)
+    participant CSH as Thu Ngân & Két Tiền
+    participant VNP as Cổng VNPay / MoMo
+    participant API as ExchangeRate API
+    participant MIN as MinIO (Bronze & Quarantine)
+    participant SPK as PySpark Reconciliation Engine
+    participant ICE as Apache Iceberg (Silver)
+    participant CLK as ClickHouse (Gold Marts)
+
+    Note over POS,CLK: GIAI ĐOẠN 1: THU THẬP DỮ LIỆU ĐA NGUỒN VÀO RAW BRONZE
+    POS->>MIN: 1. Ingest Orders, Details, Payments (Parquet)
+    VNP->>MIN: 2. Drop File Sao Kê Đối Soát (CSV Settlement)
+    API->>MIN: 3. Fetch Tỷ Giá Chính Thức Hàng Ngày (JSON Rates)
+    CSH->>MIN: 4. Chốt Ca & Kiểm Kê Két Tiền Thực Tế (Shift Logs)
+
+    Note over SPK,MIN: GIAI ĐOẠN 2: ĐỐI SOÁT CHÉO TÀI CHÍNH & KIỂM TOÁN TỶ GIÁ
+    SPK->>MIN: Đọc đồng thời 4 nguồn từ Bronze Layer
+    
+    rect rgb(240, 248, 255)
+        Note over SPK: Bài toán A: Đối soát POS vs Cổng Thanh Toán
+        SPK->>SPK: Full Outer Join: POS.OrderPayment vs VNPay.Settlement<br/>Khóa: order_id & payment_method
+        alt Khớp hoàn toàn: Mã GD khớp và Số tiền khớp 100%
+            SPK->>ICE: Ghi nhận MATCHED_CLEAN vào Fact_PaymentReconciliation
+        else Lệch tiền: POS ghi nhận khác số tiền sao kê cổng trừ
+            SPK->>MIN: Ghi nhận bản ghi lỗi vào s3a://tcmart-quarantine/
+            SPK->>ICE: Đánh dấu cờ AMOUNT_MISMATCH
+        else Rớt mạng: Có sao kê ngân hàng nhưng POS mất bill
+            SPK->>MIN: Đẩy vào Quarantine cảnh báo thất thoát
+            SPK->>ICE: Đánh dấu cờ MISSING_IN_POS
+        end
+    end
+
+    rect rgb(255, 250, 240)
+        Note over SPK: Bài toán B: Kiểm toán tỷ giá ngoại tệ chống gian lận
+        SPK->>SPK: So khớp exchange_rate thu ngân gõ vs official_rate từ API
+        alt Chênh lệch <= 1.5%
+            SPK->>ICE: Phê duyệt giao dịch hợp lệ
+        else Chênh lệch > 3.0% (Nghi vấn gian lận thu ngân)
+            SPK->>MIN: Đẩy thông tin giao dịch vào Quarantine
+            SPK->>ICE: Đánh dấu cờ SUSPICIOUS_FX_VARIANCE
+        end
+    end
+
+    rect rgb(240, 255, 240)
+        Note over SPK: Bài toán C: Kiểm toán két tiền thu ngân
+        SPK->>SPK: cash_variance = closing_cash - (opening_cash + sum_pos_cash)
+        SPK->>ICE: Ghi nhận chênh lệch vào Fact_CashierShift
+    end
+
+    Note over ICE,CLK: GIAI ĐOẠN 3: TẢI VÀO DATA MARTS & PHỤC VỤ BI
+    ICE->>CLK: Đồng bộ Fact & Dimension vào ClickHouse Galaxy Schema
+    CLK-->>CLK: Tự động tổng hợp mart_payment_reconciliation_audit
+    CLK-->>CLK: Tự động tổng hợp mart_cashier_shift_variance

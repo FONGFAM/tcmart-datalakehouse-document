@@ -1,0 +1,111 @@
+graph TD
+    %% ==========================================
+    %% HỆ SINH THÁI ĐA NGUỒN (DATA SOURCES)
+    %% ==========================================
+    subgraph SOURCES["CÁC HỆ THỐNG NGUỒN ĐA DẠNG (HETEROGENEOUS DATA SOURCES)"]
+        S1["<b>1. In-Store POS (SQL Server 2022)</b><br/>• Giao dịch bán lẻ, ca thu ngân, mã vạch<br/>• Định dạng: Structured Relational (16 Tables)"]
+        S2["<b>2. Cổng Thanh Toán (Fintech Settlement)</b><br/>• Sao kê giao dịch VNPay / MoMo / VietQR<br/>• Định dạng: Delimited Flat File (.csv)"]
+        S3["<b>3. Chuỗi Cung Ứng & Kho (Procurement)</b><br/>• Phiếu nhập hàng NCC (GRN) & Hao hụt kho<br/>• Định dạng: Spreadsheet (.xlsx) & CSV"]
+        S4["<b>4. Kênh E-Commerce & Mobile App</b><br/>• Đơn giao online, giỏ hàng, clickstream<br/>• Định dạng: Semi-Structured JSON Lines (.jsonl)"]
+        S5["<b>5. Dịch Vụ Công & Ngoại Cảnh (External APIs)</b><br/>• Tỷ giá ngoại tệ hối đoái & Thời tiết siêu thị<br/>• Định dạng: REST API JSON Payloads"]
+    end
+
+    %% ==========================================
+    %% CÁC LUỒNG INGESTION / EXTRACT PIPELINES
+    %% ==========================================
+    subgraph INGESTION["CÁC LUỒNG ETL / EXTRACT CHUYÊN BIỆT"]
+        E1["<b>Pipeline 1: JDBC Ingestion</b><br/>ExtractPosToRaw.py (Batch/Incremental)"]
+        E2["<b>Pipeline 2: Fintech Settlement Loader</b><br/>ExtractPaymentSettlement.py (File Parser)"]
+        E3["<b>Pipeline 3: Supply Chain Parser</b><br/>ExtractSupplierFiles.py (Excel/CSV Parser)"]
+        E4["<b>Pipeline 4: App Events Ingester</b><br/>ExtractAppEvents.py (JSONL Streaming/Batch)"]
+        E5["<b>Pipeline 5: External API Fetcher</b><br/>ExtractExternalRates.py (REST Caller)"]
+    end
+
+    %% ==========================================
+    %% TẦNG BRONZE (MINIO OBJECT STORAGE)
+    %% ==========================================
+    subgraph BRONZE["TẦNG RAW BRONZE (MinIO Object Storage)"]
+        B1["s3a://tcmart-bronze/pos/<br/>Format: Raw Parquet"]
+        B2["s3a://tcmart-bronze/fintech_settlement/<br/>Format: Raw CSV"]
+        B3["s3a://tcmart-bronze/procurement/<br/>Format: Raw Excel / CSV"]
+        B4["s3a://tcmart-bronze/ecommerce_logs/<br/>Format: Raw JSONL"]
+        B5["s3a://tcmart-bronze/market_rates/<br/>Format: Raw JSON"]
+    end
+
+    %% ==========================================
+    %% TẦNG SILVER (APACHE ICEBERG + PYSPARK)
+    %% ==========================================
+    subgraph SILVER["TẦNG CHUẨN HÓA & ĐỐI SOÁT SILVER (Apache Iceberg)"]
+        DQ["<b>Data Quality Gate & Quarantine</b><br/>• Schema Enforcement & Rule Checks<br/>• Bad records -> s3a://tcmart-quarantine/"]
+        RECON["<b>Cross-Source Reconciliation Engine</b><br/>• Match POS vs Fintech Settlement<br/>• Anti-Fraud FX Rate Variance Check"]
+        CUST360["<b>Customer 360 & Identity Resolution</b><br/>• Hợp nhất SĐT Offline POS & Mobile App"]
+        
+        SILVER_DIMS["<b>Conformed Dimensions:</b><br/>• Dim_Customer (Customer 360)<br/>• Dim_Product (SCD Type 2)<br/>• Dim_Store & Dim_Channel<br/>• Dim_Date (Lịch Âm VN)<br/>• Dim_Supplier, Dim_PaymentMethod"]
+        
+        SILVER_FACTS["<b>Standardized Facts:</b><br/>• Fact_StoreSales<br/>• Fact_OnlineOrders<br/>• Fact_PaymentReconciliation<br/>• Fact_CashierShift<br/>• Fact_ProcurementReceipt"]
+    end
+
+    %% ==========================================
+    %% TẦNG GOLD (CLICKHOUSE GALAXY SCHEMA)
+    %% ==========================================
+    subgraph GOLD["TẦNG PHÂN TÍCH GOLD (ClickHouse - Galaxy Schema)"]
+        G_SALES["<b>mart_omni_sales_daily</b><br/>Doanh thu đa kênh (Tại quầy + Online)"]
+        G_RECON["<b>mart_payment_reconciliation_audit</b><br/>Kiểm toán lệch tiền cổng thanh toán"]
+        G_CASH["<b>mart_cashier_shift_variance</b><br/>Thất thoát két tiền thu ngân theo ca"]
+        G_SUPP["<b>mart_supplier_fill_rate_and_waste</b><br/>Hiệu suất giao hàng NCC & Tỷ lệ dập hỏng"]
+        G_RFM["<b>mart_customer_rfm_360</b><br/>Phân khúc & Giá trị vòng đời khách hàng"]
+    end
+
+    %% ==========================================
+    %% TẦNG BÁO CÁO (APACHE SUPERSET BI)
+    %% ==========================================
+    subgraph BI["TẦNG BÁO CÁO & BI (Apache Superset)"]
+        D1["Dashboard 1: Bán lẻ Đa kênh & Hiệu suất Điểm bán"]
+        D2["Dashboard 2: Kiểm soát Thất thoát & Đối soát Cổng thanh toán"]
+        D3["Dashboard 3: Tồn kho, Hao hụt & Chuỗi cung ứng"]
+        D4["Dashboard 4: Chân dung Khách hàng & Loyalty 360"]
+    end
+
+    %% ==========================================
+    %% ĐIỀU PHỐI (APACHE AIRFLOW)
+    %% ==========================================
+    subgraph ORCH["HỆ THỐNG ĐIỀU PHỐI (Apache Airflow 2.9)"]
+        DAG1["DagDailyMultiSourceIngestion.py"]
+        DAG2["DagSilverReconciliationAndCleansing.py"]
+        DAG3["DagGoldGalaxyLoad.py"]
+    end
+
+    %% KẾT NỐI LUỒNG NGUỒN -> EXTRACT -> BRONZE
+    S1 -->|"JDBC Read"| E1 --> B1
+    S2 -->|"File Drop / SFTP"| E2 --> B2
+    S3 -->|"Batch File Upload"| E3 --> B3
+    S4 -->|"App Sync / Logs"| E4 --> B4
+    S5 -->|"HTTP GET"| E5 --> B5
+
+    %% KẾT NỐI BRONZE -> SILVER
+    B1 --> DQ
+    B2 --> DQ
+    B3 --> DQ
+    B4 --> DQ
+    B5 --> DQ
+
+    DQ --> RECON
+    DQ --> CUST360
+    RECON --> SILVER_FACTS
+    CUST360 --> SILVER_DIMS
+
+    %% KẾT NỐI SILVER -> GOLD
+    SILVER_DIMS --> GOLD
+    SILVER_FACTS --> GOLD
+
+    %% KẾT NỐI GOLD -> BI
+    G_SALES --> D1
+    G_RECON --> D2
+    G_CASH --> D2
+    G_SUPP --> D3
+    G_RFM --> D4
+
+    %% ĐIỀU PHỐI AIRFLOW
+    ORCH -.->|"Lên lịch chạy Ingestion"| INGESTION
+    ORCH -.->|"Kích hoạt PySpark Transform"| SILVER
+    ORCH -.->|"Tải dữ liệu vào ClickHouse"| GOLD

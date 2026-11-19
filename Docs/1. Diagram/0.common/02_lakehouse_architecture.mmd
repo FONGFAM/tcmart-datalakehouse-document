@@ -1,0 +1,43 @@
+graph TD
+    subgraph S["Nguồn OLTP"]
+        SQL["SQL Server 2022<br/>Database: retail_pos_db<br/>16 Bảng dữ liệu"]
+    end
+
+    subgraph BRONZE["Bronze Layer (MinIO Object Storage)"]
+        B_DATA["Bucket: bronze-lake<br/>Format: Raw Parquet<br/>Append-Only + Ingestion Metadata"]
+    end
+
+    subgraph SILVER["Silver Layer (Apache Iceberg)"]
+        S_FACT["Fact Tables:<br/>fact_pos_sales<br/>fact_pos_payment<br/>fact_inventory_snapshot<br/>fact_loyalty_history"]
+        S_DIM["Dimension Tables:<br/>dim_store<br/>dim_product<br/>dim_customer<br/>dim_employee<br/>dim_voucher<br/>dim_payment_method"]
+    end
+
+    subgraph GOLD["Gold Layer (Data Marts & Aggregations)"]
+        G_SALES["mart_daily_store_sales"]
+        G_PROD["mart_product_performance"]
+        G_CUST["mart_customer_rfm_segmentation"]
+        G_INV["mart_inventory_health"]
+    end
+
+    subgraph SERVING["Serving & BI Layer"]
+        CH["ClickHouse OLAP Database<br/>Columnar Aggregation Engine"]
+        SUPERSET["Apache Superset / PowerBI<br/>Retail POS Dashboards"]
+    end
+
+    subgraph ORCH["Orchestration"]
+        AIRFLOW["Apache Airflow 2.8+<br/>DAGs Scheduler & Monitor"]
+    end
+
+    SQL -->|"PySpark Batch Extract"| B_DATA
+    B_DATA -->|"PySpark Clean & Conformed"| S_FACT
+    B_DATA -->|"PySpark Deduplicate & SCD"| S_DIM
+    S_FACT -->|"PySpark Aggregate"| GOLD
+    S_DIM -->|"PySpark Aggregate"| GOLD
+    GOLD -->|"ClickHouse Sync Engine"| CH
+    CH -->|"Interactive SQL Queries"| SUPERSET
+
+    AIRFLOW -.-> SQL
+    AIRFLOW -.-> B_DATA
+    AIRFLOW -.-> S_FACT
+    AIRFLOW -.-> GOLD
+    AIRFLOW -.-> CH

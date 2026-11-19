@@ -1,0 +1,30 @@
+Mã Task,Tên công việc ,Trạng thái,tài liệu đính kèm,Deadline
+T.1,"Chọn nguồn dữ liệu, bài toán nghiệp vụ, lập kế hoạch",IN PROGRESS,,
+1.1, Chọn Bài toán nghiệp vụ TC Mart (Doanh thu & Top SP) ,DONE,,17:00 T3(15/9)
+1.2,Chọn nguồn dữ liệu đầu vào cho hệ thống ,DONE,,17:00 T3(15/9)
+1.3,Viết tài liệu mô tả tổng quan bài toán và khởi tạo dự án git,IN PROGRESS,"file docx tổng quan, link git",17:00 T3(15/9)
+1.4,Lập file kế hoạch kèm deadline,DONE,file excel,17:00 T3(15/9)
+T.2,Thiết kế Database cho nguồn dữ liệu và giả lập dữ liệu,TODO,,
+2.1,Thiết kế Database cho nguồn dữ liệu,,Sơ đồ thiết kế và tài liệu mô tả chi tiết,11:00 T4 (16/09)
+2.2,Chọn loại DB và viết script tạo DB,,"file sql, lịch sử commit",16:00 T4 (16/09)
+2.3,Viết file giả lập dữ liệu cho hệ thống DB nguồn,,"hình ảnh minh chứng và file sql, lịch sử commit",16:00 T4 (16/09)
+T3,Chọn data modeling trên datalakehouse,,,
+3.1,Chọn mô hình dữ liệu cho ở datalake,,,17:00 T4 (16/09)
+3.2,Thiết kê mô hình dữ liệu đầu ra,,Hình ảnh sơ đồ thiết kế và mô tả chi tiết,11:00 T5 (17/09)
+3.3,Viết script tạo mô hình dữ liệu,,"file sql, lịch sử commit",11:00 T5 (17/09)
+T4,Chọn công nghệ và xây dựng hệ thống ETL,,,
+4.1,Chọn công nghệ/ giải pháp xây dựng hệ thống ETL và datalake,,file docx ,12:00 T5 (17/09)
+4.2,set up môi trường và cấu trúc thư mục,,lịch sử commit và hình ảnh minh chứng,12:30 T5 (17/09)
+4.3,Viết chức năng trích xuất dữ liệu SQL Server -> Bronze( lớp raw trong datalake),,lịch sử commit và hình ảnh minh chứng,17:00 T5 (17/09)
+4.4,Viết chức năng ETL & Data quality dữ liệu từ Raw qua stagging ,,lịch sử commit và hình ảnh minh chứng,17:00 T5 (17/09)
+4.5,Xây dựng module kiểm tra chất lượng dữ liệu thủ công và Giao diện xử lý dữ liệu ngoại lệ ,,lịch sử commit và hình ảnh minh chứng,17:00 T5 (17/09)
+4.6,Xây dựng quy trình Chuyển đổi Dữ liệu Nghiệp vụ từ stagging sang Gold Layer(datalakehouse),,lịch sử commit và hình ảnh minh chứng,17:00 T5 (17/09)
+T5,Xây dựng các giao diện UI và dasboard phân tích,,,
+5.1, Kết nối PowerBI dựng Dashboard phân tích Doanh thu & Top SP,,lịch sử commit và hình ảnh minh chứng,12:00 T6 (18/09)
+T6,"Viết tài liệu hướng dẫn, mô tả chi tiết",,,
+6.1,"Tổng hợp mô tả nghiệp vụ, kiến trúc, code và hình ảnh vào File Word Báo cáo",,"File docx tổng hợp, git",16:30 T6 (18/09)
+6.2,"Viết file README.md hướng dẫn chạy dự án, test lại luồng chạy từ A-Z để chuẩn bị Demo",,,16:30 T6 (18/09)
+T7,Báo cáo kết quả cuối cùng & Demo sản phẩm,,,
+7.1,Đóng gói Repo,,hoàn thành dự án git,17:00 T6(18/09)
+7.2,Rà soát định dạng File Word Báo cáo Final ,,"docx, hình ảnh",17:00 T6(18/09)
+7.3,Review kết quả cuối cùng,,,10:00 T7(19/09)

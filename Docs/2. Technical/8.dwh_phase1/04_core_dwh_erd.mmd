@@ -1,0 +1,93 @@
+erDiagram
+    %% DIMENSIONS
+    DIM_DATE {
+        INT date_key PK
+        DATE full_date
+    }
+    DIM_STORE {
+        BIGINT store_key PK
+        INT store_id
+    }
+    DIM_PRODUCT {
+        BIGINT product_key PK
+        INT product_id
+    }
+    DIM_CUSTOMER {
+        BIGINT customer_key PK
+        INT customer_id
+    }
+    DIM_EMPLOYEE {
+        BIGINT employee_key PK
+        INT employee_id
+    }
+    DIM_PAYMENT_METHOD {
+        BIGINT payment_method_key PK
+        INT payment_method_id
+    }
+    DIM_VOUCHER {
+        BIGINT voucher_key PK
+        INT voucher_id
+    }
+
+    %% FACTS
+    FACT_SALES {
+        BIGINT sales_key PK
+        INT date_key FK
+        BIGINT product_key FK
+        BIGINT store_key FK
+        BIGINT customer_key FK
+        BIGINT employee_key FK
+        BIGINT voucher_key FK
+        BIGINT order_id
+    }
+    FACT_PAYMENT {
+        BIGINT payment_key PK
+        INT date_key FK
+        BIGINT store_key FK
+        BIGINT customer_key FK
+        BIGINT employee_key FK
+        BIGINT payment_method_key FK
+        BIGINT order_id
+    }
+    FACT_INVENTORY {
+        BIGINT inventory_snapshot_key PK
+        INT date_key FK
+        BIGINT product_key FK
+        BIGINT store_key FK
+    }
+    FACT_LOYALTY {
+        BIGINT loyalty_key PK
+        INT date_key FK
+        BIGINT customer_key FK
+    }
+    FACT_CASHIER_SHIFT {
+        BIGINT shift_key PK
+        INT date_key FK
+        BIGINT store_key FK
+        BIGINT employee_key FK
+    }
+
+    %% RELATIONSHIPS
+    DIM_DATE ||--o{ FACT_SALES : "date_key"
+    DIM_PRODUCT ||--o{ FACT_SALES : "product_key"
+    DIM_STORE ||--o{ FACT_SALES : "store_key"
+    DIM_CUSTOMER ||--o{ FACT_SALES : "customer_key"
+    DIM_EMPLOYEE ||--o{ FACT_SALES : "employee_key"
+    DIM_VOUCHER ||--o{ FACT_SALES : "voucher_key"
+
+    DIM_DATE ||--o{ FACT_PAYMENT : "date_key"
+    DIM_STORE ||--o{ FACT_PAYMENT : "store_key"
+    DIM_CUSTOMER ||--o{ FACT_PAYMENT : "customer_key"
+    DIM_EMPLOYEE ||--o{ FACT_PAYMENT : "employee_key"
+    DIM_PAYMENT_METHOD ||--o{ FACT_PAYMENT : "payment_method_key"
+
+    DIM_DATE ||--o{ FACT_INVENTORY : "date_key"
+    DIM_PRODUCT ||--o{ FACT_INVENTORY : "product_key"
+    DIM_STORE ||--o{ FACT_INVENTORY : "store_key"
+
+    DIM_DATE ||--o{ FACT_LOYALTY : "date_key"
+    DIM_CUSTOMER ||--o{ FACT_LOYALTY : "customer_key"
+
+    DIM_DATE ||--o{ FACT_CASHIER_SHIFT : "date_key"
+    DIM_STORE ||--o{ FACT_CASHIER_SHIFT : "store_key"
+    DIM_EMPLOYEE ||--o{ FACT_CASHIER_SHIFT : "employee_key"

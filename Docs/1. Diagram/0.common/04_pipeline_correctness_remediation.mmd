@@ -1,0 +1,23 @@
+flowchart TD
+    sql[SQL Server POS] --> extract[Extract: mapping theo DDL, lỗi làm fail job]
+    extract --> bronze[Bronze: batch bất biến theo ngày và batch_id]
+    bronze --> latest[Replay: phiên bản mới nhất theo primary key]
+    decisions[MinIO: steward_decisions / composite identity] --> validate
+    latest --> validate[DQ: validate edit, kiểm tra null, đối soát tiền]
+    validate --> silver[Iceberg Silver: MERGE theo business key]
+    validate --> quarantine[Iceberg quarantine ledger: open / resolved]
+    quarantine --> snapshot[Snapshot JSONL theo source_table]
+    snapshot --> portal[Java Data Steward: dữ liệu thật, lỗi kết nối hiển thị rõ]
+    portal --> decisions
+    silver --> dimensions[SCD2: khóa theo phiên bản, giữ khoảng hiệu lực]
+    dimensions --> facts[Fact: temporal lookup, doanh thu net, CASH, snapshot tồn kho]
+    facts --> stage[ClickHouse staging: kiểm schema, row count, unique key]
+    stage --> exchange[EXCHANGE TABLES sau khi staging hợp lệ]
+    exchange --> serving[Gold đang phục vụ BI]
+    stage -->|Lỗi: giữ bảng đang phục vụ| failure[Task fail và retry]
+    excel[Excel / CSV Procurement] --> rawfiles[Bronze: file gốc theo ngày và content hash]
+    rawfiles --> procurement[Chọn phiên bản file mới nhất, xử lý tất cả batch đúng ngày]
+    procurement --> silver
+    procurement --> quarantine
+    airflow[Airflow: full / daily] --> lock[Shared file lock toàn bộ lượt POS]
+    lock --> extract

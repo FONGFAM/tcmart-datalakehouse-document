@@ -1,0 +1,178 @@
+erDiagram
+    STORE ||--o{ EMPLOYEES : "employs"
+    STORE ||--o{ CASHIER_SHIFT : "hosts"
+    STORE ||--o{ INVENTORY : "stocks"
+    STORE ||--o{ PRICE_BOOK : "defines_prices"
+    STORE ||--o{ ORDERS : "fulfills"
+
+    EMPLOYEES ||--o{ CASHIER_SHIFT : "works"
+    EMPLOYEES ||--o{ ORDERS : "checks_out"
+
+    CASHIER_SHIFT ||--o{ ORDERS : "records"
+
+    CATEGORY ||--o{ PRODUCT : "classifies"
+    SUPPLIER ||--o{ PRODUCT : "supplies"
+
+    PRODUCT ||--o{ PRODUCT_BARCODE : "packages"
+    PRODUCT ||--o{ INVENTORY : "tracks_stock"
+    PRODUCT ||--o{ PRICE_BOOK : "has_prices"
+    PRODUCT ||--o{ ORDER_DETAIL : "contains"
+
+    CUSTOMERS ||--o{ ORDERS : "places"
+    CUSTOMERS ||--o{ LOYALTY_POINT_HISTORY : "earns_spends"
+
+    VOUCHER ||--o{ ORDERS : "discounts"
+
+    ORDERS ||--o{ ORDER_DETAIL : "includes"
+    ORDERS ||--o{ ORDER_PAYMENT : "settles"
+    ORDERS ||--o{ LOYALTY_POINT_HISTORY : "generates"
+
+    PAYMENT_METHOD ||--o{ ORDER_PAYMENT : "uses"
+
+    STORE {
+        int store_id PK
+        string store_code UK
+        string store_name
+        string address
+        string city
+        string region
+        string status
+    }
+
+    EMPLOYEES {
+        int employee_id PK
+        string employee_code UK
+        string full_name
+        string position
+        int store_id FK
+        string status
+    }
+
+    CASHIER_SHIFT {
+        bigint shift_id PK
+        int store_id FK
+        int employee_id FK
+        datetime opened_at
+        datetime closed_at
+        decimal opening_cash
+        decimal closing_cash
+        decimal variance_amount
+    }
+
+    CATEGORY {
+        int category_id PK
+        string category_code UK
+        string category_name
+    }
+
+    SUPPLIER {
+        int supplier_id PK
+        string supplier_code UK
+        string supplier_name
+        string tax_code
+    }
+
+    PRODUCT {
+        int product_id PK
+        string product_code UK
+        string product_name
+        int category_id FK
+        int supplier_id FK
+        string unit
+        string status
+    }
+
+    PRODUCT_BARCODE {
+        string barcode PK
+        int product_id FK
+        string packaging_type
+        decimal conversion_rate
+    }
+
+    INVENTORY {
+        int inventory_id PK
+        int store_id FK
+        int product_id FK
+        int quantity_on_hand
+        int quantity_reserved
+        int reorder_level
+    }
+
+    PRICE_BOOK {
+        bigint price_book_id PK
+        int product_id FK
+        int store_id FK
+        decimal retail_price
+        datetime effective_from
+        datetime effective_to
+    }
+
+    CUSTOMERS {
+        int customer_id PK
+        string customer_code UK
+        string full_name
+        string phone
+        string email
+        int loyalty_point_balance
+        string status
+    }
+
+    LOYALTY_POINT_HISTORY {
+        bigint loyalty_history_id PK
+        int customer_id FK
+        bigint order_id FK
+        int points_change
+        string transaction_type
+    }
+
+    VOUCHER {
+        int voucher_id PK
+        string voucher_code UK
+        string voucher_name
+        string discount_type
+        decimal discount_value
+        decimal min_order_value
+        decimal max_discount_amount
+    }
+
+    ORDERS {
+        bigint order_id PK
+        string order_code UK
+        int customer_id FK
+        int employee_id FK
+        int store_id FK
+        int voucher_id FK
+        bigint shift_id FK
+        datetime order_date
+        decimal subtotal
+        decimal discount_amount
+        decimal total_amount
+        string status
+    }
+
+    ORDER_DETAIL {
+        bigint order_detail_id PK
+        bigint order_id FK
+        int product_id FK
+        int quantity
+        decimal unit_price
+        decimal discount_amount
+        decimal line_total
+    }
+
+    PAYMENT_METHOD {
+        int payment_method_id PK
+        string method_code UK
+        string method_name
+        string provider
+    }
+
+    ORDER_PAYMENT {
+        bigint order_payment_id PK
+        bigint order_id FK
+        int payment_method_id FK
+        string transaction_code
+        datetime payment_time
+        string status
+        decimal tender_amount_vnd
+    }
