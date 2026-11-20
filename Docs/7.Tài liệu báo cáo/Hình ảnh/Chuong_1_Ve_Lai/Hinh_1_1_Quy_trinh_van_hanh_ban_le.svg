@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="480" viewBox="0 0 1400 480"><rect width="100%" height="100%" fill="white"/>
+<text x="700.0" y="47.0" font-family="Arial" font-size="31" font-weight="bold" text-anchor="middle" fill="#111111">QUY TRÌNH VẬN HÀNH VÀ DỮ LIỆU BÁN LẺ</text>
+<rect x="20" y="175" width="190" height="120" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="115.0" y="208.54" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">Nhà cung cấp</text>
+<text x="115.0" y="244.18" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">Đơn đặt hàng</text>
+<text x="115.0" y="279.82" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">Giao hàng</text>
+<rect x="270" y="150" width="250" height="170" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="395.0" y="195.64" font-family="Arial" font-size="24" font-weight="normal" text-anchor="middle" fill="#111111">Nhập kho / kiểm kê</text>
+<text x="395.0" y="227.32" font-family="Arial" font-size="24" font-weight="normal" text-anchor="middle" fill="#111111">Nhận và từ chối</text>
+<text x="395.0" y="259.0" font-family="Arial" font-size="24" font-weight="normal" text-anchor="middle" fill="#111111">hàng</text>
+<text x="395.0" y="290.68" font-family="Arial" font-size="24" font-weight="normal" text-anchor="middle" fill="#111111">Tồn sổ sách / thực tế</text>
+<rect x="630" y="90" width="300" height="125" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="780.0" y="125.06" font-family="Arial" font-size="28" font-weight="normal" text-anchor="middle" fill="#111111">Bán hàng POS</text>
+<text x="780.0" y="162.02" font-family="Arial" font-size="28" font-weight="normal" text-anchor="middle" fill="#111111">Hóa đơn, dòng hàng</text>
+<text x="780.0" y="198.98000000000002" font-family="Arial" font-size="28" font-weight="normal" text-anchor="middle" fill="#111111">Ca thu ngân</text>
+<rect x="630" y="285" width="300" height="125" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="780.0" y="320.06" font-family="Arial" font-size="28" font-weight="normal" text-anchor="middle" fill="#111111">Bán hàng online</text>
+<text x="780.0" y="357.02" font-family="Arial" font-size="28" font-weight="normal" text-anchor="middle" fill="#111111">Đơn hàng và items</text>
+<text x="780.0" y="393.98" font-family="Arial" font-size="28" font-weight="normal" text-anchor="middle" fill="#111111">Sự kiện ứng dụng</text>
+<rect x="1040" y="150" width="340" height="170" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="1210.0" y="207.56" font-family="Arial" font-size="28" font-weight="normal" text-anchor="middle" fill="#111111">Thanh toán và đối soát</text>
+<text x="1210.0" y="244.52" font-family="Arial" font-size="28" font-weight="normal" text-anchor="middle" fill="#111111">Tiền mặt, thẻ, ví điện tử</text>
+<text x="1210.0" y="281.48" font-family="Arial" font-size="28" font-weight="normal" text-anchor="middle" fill="#111111">Đối chiếu ca và sao kê</text>
+<polygon points="270,235 259.1946347717679,240.21958640933477 259.1946347717679,229.78041359066523" fill="#233b50"/>
+<polyline points="210,235 270,235" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<polygon points="630,152 619.1946347717678,157.21958640933477 619.1946347717678,146.78041359066523" fill="#233b50"/>
+<polyline points="520,235 570,235 570,152 630,152" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<polygon points="630,347 619.1946347717678,352.21958640933474 619.1946347717678,341.78041359066526" fill="#233b50"/>
+<polyline points="570,235 570,347 630,347" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<polygon points="1040,235 1029.1946347717678,240.21958640933477 1029.1946347717678,229.78041359066523" fill="#233b50"/>
+<polyline points="930,152 985,152 985,235 1040,235" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<polygon points="985,235 990.2195864093347,245.80536522823212 979.7804135906653,245.80536522823212" fill="#233b50"/>
+<polyline points="930,347 985,347 985,235" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<text x="700" y="463.0" font-family="Arial" font-size="25" font-weight="normal" text-anchor="middle" fill="#111111">Đầu ra dữ liệu: chứng từ nhập kho • kiểm kê • hóa đơn • thanh toán • sự kiện online</text>
+</svg>

@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="780" viewBox="0 0 1400 780"><rect width="100%" height="100%" fill="white"/>
+<text x="700.0" y="47.0" font-family="Arial" font-size="31" font-weight="bold" text-anchor="middle" fill="#111111">QUẢN TRỊ PHIÊN BẢN THUỘC TÍNH BẰNG SCD TYPE 2</text>
+<rect x="20" y="90" width="565" height="145" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="302.5" y="134.07999999999998" font-family="Arial" font-size="29" font-weight="normal" text-anchor="middle" fill="#111111">Phiên bản hiện hành</text>
+<text x="302.5" y="172.36" font-family="Arial" font-size="29" font-weight="normal" text-anchor="middle" fill="#111111">Business key: SP001</text>
+<text x="302.5" y="210.64" font-family="Arial" font-size="29" font-weight="normal" text-anchor="middle" fill="#111111">Nhóm hàng: Đồ uống • row_hash = H1</text>
+<rect x="815" y="90" width="565" height="145" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="1097.5" y="135.06" font-family="Arial" font-size="28" font-weight="normal" text-anchor="middle" fill="#111111">Dữ liệu nguồn thay đổi</text>
+<text x="1097.5" y="172.02" font-family="Arial" font-size="28" font-weight="normal" text-anchor="middle" fill="#111111">Business key: SP001</text>
+<text x="1097.5" y="208.98000000000002" font-family="Arial" font-size="28" font-weight="normal" text-anchor="middle" fill="#111111">Nhóm hàng: Sữa và chế phẩm • hash = H2</text>
+<polygon points="815,162 804.1946347717678,167.21958640933477 804.1946347717678,156.78041359066523" fill="#233b50"/>
+<polyline points="585,162 815,162" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<text x="700" y="123.0" font-family="Arial" font-size="21" font-weight="normal" text-anchor="middle" fill="#111111">H1 ≠ H2</text>
+<rect x="20" y="285" width="1360" height="65" fill="#edf0f2" stroke="#233b50" stroke-width="1.5"/>
+<text x="700.0" y="327.36" font-family="Arial" font-size="29" font-weight="bold" text-anchor="middle" fill="#111111">ĐÓNG PHIÊN BẢN CŨ VÀ THÊM PHIÊN BẢN MỚI</text>
+<rect x="20" y="350" width="145" height="92" fill="#edf0f2" stroke="#233b50" stroke-width="1.5"/>
+<text x="92.5" y="387.68" font-family="Arial" font-size="26" font-weight="bold" text-anchor="middle" fill="#111111">Surrogate</text>
+<text x="92.5" y="422.0" font-family="Arial" font-size="26" font-weight="bold" text-anchor="middle" fill="#111111">key</text>
+<rect x="165" y="350" width="160" height="92" fill="#edf0f2" stroke="#233b50" stroke-width="1.5"/>
+<text x="245.0" y="387.36" font-family="Arial" font-size="27" font-weight="bold" text-anchor="middle" fill="#111111">Business</text>
+<text x="245.0" y="423.0" font-family="Arial" font-size="27" font-weight="bold" text-anchor="middle" fill="#111111">key</text>
+<rect x="325" y="350" width="340" height="92" fill="#edf0f2" stroke="#233b50" stroke-width="1.5"/>
+<text x="495.0" y="405.18" font-family="Arial" font-size="27" font-weight="bold" text-anchor="middle" fill="#111111">Nhóm hàng</text>
+<rect x="665" y="350" width="235" height="92" fill="#edf0f2" stroke="#233b50" stroke-width="1.5"/>
+<text x="782.5" y="405.18" font-family="Arial" font-size="27" font-weight="bold" text-anchor="middle" fill="#111111">Hiệu lực từ</text>
+<rect x="900" y="350" width="245" height="92" fill="#edf0f2" stroke="#233b50" stroke-width="1.5"/>
+<text x="1022.5" y="405.18" font-family="Arial" font-size="27" font-weight="bold" text-anchor="middle" fill="#111111">Hiệu lực đến</text>
+<rect x="1145" y="350" width="235" height="92" fill="#edf0f2" stroke="#233b50" stroke-width="1.5"/>
+<text x="1262.5" y="405.18" font-family="Arial" font-size="27" font-weight="bold" text-anchor="middle" fill="#111111">Hiện hành</text>
+<rect x="20" y="442" width="145" height="92" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="92.5" y="497.18" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">10015</text>
+<rect x="165" y="442" width="160" height="92" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="245.0" y="497.18" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">SP001</text>
+<rect x="325" y="442" width="340" height="92" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="495.0" y="497.18" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">Đồ uống</text>
+<rect x="665" y="442" width="235" height="92" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="782.5" y="497.18" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">2026-11-01</text>
+<rect x="900" y="442" width="245" height="92" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="1022.5" y="497.18" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">2026-11-20</text>
+<rect x="1145" y="442" width="235" height="92" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="1262.5" y="497.18" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">0</text>
+<rect x="20" y="534" width="145" height="92" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="92.5" y="589.18" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">10482</text>
+<rect x="165" y="534" width="160" height="92" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="245.0" y="589.18" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">SP001</text>
+<rect x="325" y="534" width="340" height="92" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="495.0" y="589.18" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">Sữa và chế phẩm</text>
+<rect x="665" y="534" width="235" height="92" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="782.5" y="589.18" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">2026-11-20</text>
+<rect x="900" y="534" width="245" height="92" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="1022.5" y="589.18" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">9999-12-31</text>
+<rect x="1145" y="534" width="235" height="92" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="1262.5" y="589.18" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">1</text>
+<text x="700" y="692.0" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">Cùng business key, khác surrogate key; Fact tra đúng phiên bản tại thời điểm sự kiện.</text>
+<text x="700" y="741.0" font-family="Arial" font-size="24" font-weight="normal" text-anchor="middle" fill="#111111">Khoảng hiệu lực [từ, đến) • Mốc 9999-12-31 biểu thị chưa kết thúc trong ví dụ lý thuyết.</text>
+</svg>

@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="640" viewBox="0 0 1400 640"><rect width="100%" height="100%" fill="white"/>
+<text x="700.0" y="47.0" font-family="Arial" font-size="31" font-weight="bold" text-anchor="middle" fill="#111111">HỆ SINH THÁI CÔNG NGHỆ TC MART DATA LAKEHOUSE</text>
+<rect x="20" y="110" width="220" height="170" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="130.0" y="149.07999999999998" font-family="Arial" font-size="28" font-weight="normal" text-anchor="middle" fill="#111111">SQL SERVER</text>
+<text x="130.0" y="186.04" font-family="Arial" font-size="28" font-weight="normal" text-anchor="middle" fill="#111111">Nguồn POS</text>
+<text x="130.0" y="223.0" font-family="Arial" font-size="28" font-weight="normal" text-anchor="middle" fill="#111111">16 bảng tác</text>
+<text x="130.0" y="259.96000000000004" font-family="Arial" font-size="28" font-weight="normal" text-anchor="middle" fill="#111111">nghiệp</text>
+<rect x="320" y="110" width="310" height="170" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="475.0" y="166.57999999999998" font-family="Arial" font-size="29" font-weight="normal" text-anchor="middle" fill="#111111">MINIO</text>
+<text x="475.0" y="204.85999999999999" font-family="Arial" font-size="29" font-weight="normal" text-anchor="middle" fill="#111111">Bronze và Silver</text>
+<text x="475.0" y="243.14" font-family="Arial" font-size="29" font-weight="normal" text-anchor="middle" fill="#111111">Vùng Quarantine</text>
+<rect x="710" y="110" width="290" height="170" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="855.0" y="167.56" font-family="Arial" font-size="28" font-weight="normal" text-anchor="middle" fill="#111111">APACHE SPARK</text>
+<text x="855.0" y="204.52" font-family="Arial" font-size="28" font-weight="normal" text-anchor="middle" fill="#111111">Trích xuất, biến đổi</text>
+<text x="855.0" y="241.48000000000002" font-family="Arial" font-size="28" font-weight="normal" text-anchor="middle" fill="#111111">Kiểm tra dữ liệu</text>
+<rect x="1080" y="110" width="300" height="170" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="1230.0" y="166.57999999999998" font-family="Arial" font-size="29" font-weight="normal" text-anchor="middle" fill="#111111">CLICKHOUSE</text>
+<text x="1230.0" y="204.85999999999999" font-family="Arial" font-size="29" font-weight="normal" text-anchor="middle" fill="#111111">Tầng Gold</text>
+<text x="1230.0" y="243.14" font-family="Arial" font-size="29" font-weight="normal" text-anchor="middle" fill="#111111">Truy vấn phân tích</text>
+<polygon points="320,195 309.1946347717679,200.21958640933477 309.1946347717679,189.78041359066523" fill="#233b50"/>
+<polyline points="240,195 320,195" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<text x="280" y="178.0" font-family="Arial" font-size="23" font-weight="normal" text-anchor="middle" fill="#111111">Nạp</text>
+<polygon points="710,195 699.1946347717678,200.21958640933477 699.1946347717678,189.78041359066523" fill="#233b50"/>
+<polyline points="630,195 710,195" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<polygon points="1080,195 1069.1946347717678,200.21958640933477 1069.1946347717678,189.78041359066523" fill="#233b50"/>
+<polyline points="1000,195 1080,195" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<rect x="20" y="405" width="350" height="125" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="195.0" y="458.54" font-family="Arial" font-size="28" font-weight="normal" text-anchor="middle" fill="#111111">APACHE AIRFLOW</text>
+<text x="195.0" y="495.5" font-family="Arial" font-size="28" font-weight="normal" text-anchor="middle" fill="#111111">Lập lịch và điều phối POS</text>
+<rect x="550" y="405" width="350" height="125" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="725.0" y="440.06" font-family="Arial" font-size="28" font-weight="normal" text-anchor="middle" fill="#111111">JAVA SPRING BOOT</text>
+<text x="725.0" y="477.02" font-family="Arial" font-size="28" font-weight="normal" text-anchor="middle" fill="#111111">Data Steward</text>
+<text x="725.0" y="513.98" font-family="Arial" font-size="28" font-weight="normal" text-anchor="middle" fill="#111111">Snapshot và quyết định</text>
+<rect x="1080" y="405" width="300" height="125" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="1230.0" y="440.06" font-family="Arial" font-size="28" font-weight="normal" text-anchor="middle" fill="#111111">APACHE SUPERSET</text>
+<text x="1230.0" y="477.02" font-family="Arial" font-size="28" font-weight="normal" text-anchor="middle" fill="#111111">Dashboard và báo</text>
+<text x="1230.0" y="513.98" font-family="Arial" font-size="28" font-weight="normal" text-anchor="middle" fill="#111111">cáo</text>
+<polygon points="855,280 860.2195864093347,290.8053652282321 849.7804135906653,290.8053652282321" fill="#233b50"/>
+<polyline points="370,467 405,467 405,330 855,330 855,280" fill="none" stroke="#233b50" stroke-width="1.5" stroke-dasharray="8 7"/>
+<polygon points="475,280 480.21958640933474,290.8053652282321 469.78041359066526,290.8053652282321" fill="#233b50"/>
+<polyline points="725,405 725,365 475,365 475,280" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<polygon points="1230,405 1224.7804135906651,394.1946347717679 1235.2195864093349,394.1946347717679" fill="#233b50"/>
+<polyline points="1230,280 1230,405" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<text x="700" y="590.0" font-family="Arial" font-size="25" font-weight="normal" text-anchor="middle" fill="#111111">Parquet: định dạng tệp • Iceberg: quản lý bảng Silver trên MinIO</text>
+<text x="700" y="631.0" font-family="Arial" font-size="24" font-weight="normal" text-anchor="middle" fill="#111111">Nét liền: luồng dữ liệu / trao đổi thông tin • Nét đứt: điều phối</text>
+</svg>

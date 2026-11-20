@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="710" viewBox="0 0 1400 710"><rect width="100%" height="100%" fill="white"/>
+<rect x="390" y="25" width="620" height="85" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="700.0" y="77.36" font-family="Arial" font-size="29" font-weight="bold" text-anchor="middle" fill="#111111">TC MART DATA LAKEHOUSE</text>
+<rect x="20" y="220" width="248" height="95" fill="#edf0f2" stroke="#233b50" stroke-width="1.5"/>
+<text x="144.0" y="276.68" font-family="Arial" font-size="27" font-weight="bold" text-anchor="middle" fill="#111111">Thu thập dữ liệu</text>
+<rect x="20" y="360" width="248" height="200" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="144.0" y="415.72" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">POS theo lô</text>
+<text x="144.0" y="451.36" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">Nhập file đa</text>
+<text x="144.0" y="487.0" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">nguồn</text>
+<text x="144.0" y="522.6400000000001" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">Lưu dữ liệu thô</text>
+<polygon points="144,220 138.78041359066523,209.19463477176788 149.21958640933477,209.19463477176788" fill="#233b50"/>
+<polyline points="700,110 700,165 144,165 144,220" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<polygon points="144,360 138.78041359066523,349.1946347717679 149.21958640933477,349.1946347717679" fill="#233b50"/>
+<polyline points="144,315 144,360" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<rect x="298" y="220" width="248" height="95" fill="#edf0f2" stroke="#233b50" stroke-width="1.5"/>
+<text x="422.0" y="276.68" font-family="Arial" font-size="27" font-weight="bold" text-anchor="middle" fill="#111111">Chuẩn hóa và DQ</text>
+<rect x="298" y="360" width="248" height="200" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="422.0" y="433.54" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">Chuẩn hóa kiểu</text>
+<text x="422.0" y="469.18" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">Kiểm tra quy tắc</text>
+<text x="422.0" y="504.82000000000005" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">Đối soát hóa đơn</text>
+<polygon points="422,220 416.78041359066526,209.19463477176788 427.21958640933474,209.19463477176788" fill="#233b50"/>
+<polyline points="700,110 700,165 422,165 422,220" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<polygon points="422,360 416.78041359066526,349.1946347717679 427.21958640933474,349.1946347717679" fill="#233b50"/>
+<polyline points="422,315 422,360" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<rect x="576" y="220" width="248" height="95" fill="#edf0f2" stroke="#233b50" stroke-width="1.5"/>
+<text x="700.0" y="276.68" font-family="Arial" font-size="27" font-weight="bold" text-anchor="middle" fill="#111111">Quản trị ngoại lệ</text>
+<rect x="576" y="360" width="248" height="200" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="700.0" y="433.54" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">Tra cứu vi phạm</text>
+<text x="700.0" y="469.18" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">Lưu bản sửa</text>
+<text x="700.0" y="504.82000000000005" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">Kiểm tra lại</text>
+<polygon points="700,220 694.7804135906653,209.19463477176788 705.2195864093347,209.19463477176788" fill="#233b50"/>
+<polyline points="700,110 700,165 700,165 700,220" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<polygon points="700,360 694.7804135906653,349.1946347717679 705.2195864093347,349.1946347717679" fill="#233b50"/>
+<polyline points="700,315 700,360" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<rect x="854" y="220" width="248" height="95" fill="#edf0f2" stroke="#233b50" stroke-width="1.5"/>
+<text x="978.0" y="258.86" font-family="Arial" font-size="27" font-weight="bold" text-anchor="middle" fill="#111111">Tổ chức dữ liệu</text>
+<text x="978.0" y="294.5" font-family="Arial" font-size="27" font-weight="bold" text-anchor="middle" fill="#111111">Gold</text>
+<rect x="854" y="360" width="248" height="200" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="978.0" y="415.72" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">Chiều dùng chung</text>
+<text x="978.0" y="451.36" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">Sự kiện theo grain</text>
+<text x="978.0" y="487.0" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">Công bố từng</text>
+<text x="978.0" y="522.6400000000001" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">bảng</text>
+<polygon points="978,220 972.7804135906653,209.19463477176788 983.2195864093347,209.19463477176788" fill="#233b50"/>
+<polyline points="700,110 700,165 978,165 978,220" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<polygon points="978,360 972.7804135906653,349.1946347717679 983.2195864093347,349.1946347717679" fill="#233b50"/>
+<polyline points="978,315 978,360" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<rect x="1132" y="220" width="248" height="95" fill="#edf0f2" stroke="#233b50" stroke-width="1.5"/>
+<text x="1256.0" y="258.86" font-family="Arial" font-size="27" font-weight="bold" text-anchor="middle" fill="#111111">Phân tích và đối</text>
+<text x="1256.0" y="294.5" font-family="Arial" font-size="27" font-weight="bold" text-anchor="middle" fill="#111111">soát</text>
+<rect x="1132" y="360" width="248" height="200" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="1256.0" y="397.9" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">Bán hàng và tồn</text>
+<text x="1256.0" y="433.53999999999996" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">kho</text>
+<text x="1256.0" y="469.17999999999995" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">Ca thu ngân</text>
+<text x="1256.0" y="504.82" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">Đối soát thanh</text>
+<text x="1256.0" y="540.46" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">toán</text>
+<polygon points="1256,220 1250.7804135906651,209.19463477176788 1261.2195864093349,209.19463477176788" fill="#233b50"/>
+<polyline points="700,110 700,165 1256,165 1256,220" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<polygon points="1256,360 1250.7804135906651,349.1946347717679 1261.2195864093349,349.1946347717679" fill="#233b50"/>
+<polyline points="1256,315 1256,360" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<text x="700" y="638.0" font-family="Arial" font-size="23" font-weight="normal" text-anchor="middle" fill="#111111">Phạm vi tự động hóa POS và các module mở rộng được phân biệt trong đặc tả.</text>
+</svg>

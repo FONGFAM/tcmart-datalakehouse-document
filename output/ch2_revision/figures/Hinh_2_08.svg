@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1060" viewBox="0 0 1500 1060"><rect width="100%" height="100%" fill="white"/>
+<rect x="20" y="20" width="1460" height="220" fill="white" stroke="#8b959e" stroke-width="1.5"/>
+<rect x="20" y="20" width="1460" height="46" fill="#edf0f2" stroke="#8b959e" stroke-width="1.5"/>
+<text x="750.0" y="50.0" font-family="Arial" font-size="22" font-weight="bold" text-anchor="middle" fill="#111111">NGUỒN DỮ LIỆU VÀ VÙNG NHẬP FILE</text>
+<rect x="55" y="100" width="400" height="100" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="255.0" y="141.36" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">SQL Server POS</text>
+<text x="255.0" y="177.0" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">16 bảng tác nghiệp</text>
+<rect x="550" y="100" width="870" height="100" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="985.0" y="141.36" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">Excel / CSV / JSONL / JSON → data/.../drop/</text>
+<text x="985.0" y="177.0" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">Kho vận • Fintech • TMĐT • Tỷ giá và thời tiết mô phỏng</text>
+<rect x="20" y="285" width="1460" height="380" fill="white" stroke="#8b959e" stroke-width="1.5"/>
+<rect x="20" y="285" width="1460" height="46" fill="#edf0f2" stroke="#8b959e" stroke-width="1.5"/>
+<text x="750.0" y="315.0" font-family="Arial" font-size="22" font-weight="bold" text-anchor="middle" fill="#111111">LUỒNG DỮ LIỆU VÀ XỬ LÝ</text>
+<rect x="45" y="405" width="210" height="145" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="150.0" y="451.04" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">Extract</text>
+<text x="150.0" y="486.68" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">Python /</text>
+<text x="150.0" y="522.32" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">PySpark</text>
+<polygon points="285,477 274.1946347717679,482.21958640933474 274.1946347717679,471.78041359066526" fill="#233b50"/>
+<polyline points="255,477 285,477" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<rect x="285" y="405" width="210" height="145" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="390.0" y="451.04" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">BRONZE</text>
+<text x="390.0" y="486.68" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">MinIO</text>
+<text x="390.0" y="522.32" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">Dữ liệu thô</text>
+<polygon points="525,477 514.1946347717678,482.21958640933474 514.1946347717678,471.78041359066526" fill="#233b50"/>
+<polyline points="495,477 525,477" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<rect x="525" y="405" width="210" height="145" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="630.0" y="451.04" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">Transform</text>
+<text x="630.0" y="486.68" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">Chuẩn hóa</text>
+<text x="630.0" y="522.32" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">Kiểm tra DQ</text>
+<polygon points="765,477 754.1946347717678,482.21958640933474 754.1946347717678,471.78041359066526" fill="#233b50"/>
+<polyline points="735,477 765,477" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<rect x="765" y="405" width="210" height="145" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="870.0" y="468.86" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">SILVER</text>
+<text x="870.0" y="504.5" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">Iceberg / MinIO</text>
+<polygon points="1005,477 994.1946347717678,482.21958640933474 994.1946347717678,471.78041359066526" fill="#233b50"/>
+<polyline points="975,477 1005,477" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<rect x="1005" y="405" width="210" height="145" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="1110.0" y="468.86" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">Build Gold</text>
+<text x="1110.0" y="504.5" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">Tra khóa chiều</text>
+<polygon points="1245,477 1234.1946347717678,482.21958640933474 1234.1946347717678,471.78041359066526" fill="#233b50"/>
+<polyline points="1215,477 1245,477" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<rect x="1245" y="405" width="210" height="145" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="1350.0" y="468.86" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">GOLD</text>
+<text x="1350.0" y="504.5" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">ClickHouse</text>
+<polygon points="150,405 144.78041359066523,394.1946347717679 155.21958640933477,394.1946347717679" fill="#233b50"/>
+<polyline points="255,200 255,260 150,260 150,405" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<polygon points="150,405 144.78041359066523,394.1946347717679 155.21958640933477,394.1946347717679" fill="#233b50"/>
+<polyline points="980,200 980,270 150,270 150,405" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<text x="750" y="369.0" font-family="Arial" font-size="24" font-weight="normal" text-anchor="middle" fill="#111111">Airflow điều phối runner POS; các module đa nguồn có phạm vi thực thi riêng.</text>
+<rect x="30" y="745" width="360" height="140" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="210.0" y="777.28" font-family="Arial" font-size="23" font-weight="normal" text-anchor="middle" fill="#111111">QUARANTINE</text>
+<text x="210.0" y="807.64" font-family="Arial" font-size="23" font-weight="normal" text-anchor="middle" fill="#111111">Ledger Iceberg + snapshot</text>
+<text x="210.0" y="838.0" font-family="Arial" font-size="23" font-weight="normal" text-anchor="middle" fill="#111111">MinIO</text>
+<text x="210.0" y="868.36" font-family="Arial" font-size="23" font-weight="normal" text-anchor="middle" fill="#111111">Quyết định được lưu trên MinIO</text>
+<rect x="510" y="745" width="350" height="140" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="685.0" y="788.54" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">DATA STEWARD</text>
+<text x="685.0" y="824.18" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">Java Spring Boot</text>
+<text x="685.0" y="859.8199999999999" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">Xem lỗi và lưu quyết định</text>
+<rect x="1030" y="745" width="410" height="140" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="1235.0" y="788.54" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">APACHE SUPERSET</text>
+<text x="1235.0" y="824.18" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">Dashboard từ ClickHouse</text>
+<text x="1235.0" y="859.8199999999999" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">Người dùng nghiệp vụ</text>
+<polygon points="210,745 204.78041359066523,734.1946347717678 215.21958640933477,734.1946347717678" fill="#233b50"/>
+<polyline points="630,550 630,700 210,700 210,745" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<text x="375" y="686.0" font-family="Arial" font-size="21" font-weight="normal" text-anchor="middle" fill="#111111">Dữ liệu vi phạm</text>
+<polygon points="510,790 499.1946347717679,795.2195864093347 499.1946347717679,784.7804135906653" fill="#233b50"/>
+<polyline points="390,790 510,790" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<text x="450" y="771.0" font-family="Arial" font-size="21" font-weight="normal" text-anchor="middle" fill="#111111">Xem lỗi</text>
+<polygon points="390,850 400.8053652282321,844.7804135906653 400.8053652282321,855.2195864093347" fill="#233b50"/>
+<polyline points="510,850 390,850" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<text x="450" y="911.0" font-family="Arial" font-size="21" font-weight="normal" text-anchor="middle" fill="#111111">Quyết định</text>
+<polygon points="585,405 579.7804135906653,394.1946347717679 590.2195864093347,394.1946347717679" fill="#233b50"/>
+<polyline points="30,800 10,800 10,380 585,380 585,405" fill="none" stroke="#233b50" stroke-width="1.5" stroke-dasharray="8 7"/>
+<polygon points="1350,745 1344.7804135906651,734.1946347717678 1355.2195864093349,734.1946347717678" fill="#233b50"/>
+<polyline points="1350,550 1350,745" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<text x="750" y="1012.0" font-family="Arial" font-size="22" font-weight="normal" text-anchor="middle" fill="#111111">Nét liền: luồng dữ liệu / trao đổi thông tin • Nét đứt: đọc quyết định khi chạy lại</text>
+</svg>

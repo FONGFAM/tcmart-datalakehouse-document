@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="820" viewBox="0 0 1400 820"><rect width="100%" height="100%" fill="white"/>
+<rect x="295" y="20" width="1080" height="740" fill="white" stroke="#8b959e" stroke-width="1.5"/>
+<rect x="295" y="20" width="1080" height="46" fill="#edf0f2" stroke="#8b959e" stroke-width="1.5"/>
+<text x="835.0" y="50.0" font-family="Arial" font-size="22" font-weight="bold" text-anchor="middle" fill="#111111">PHÂN HỆ QUẢN TRỊ DỮ LIỆU NGOẠI LỆ</text>
+<ellipse cx="140.0" cy="322.0" rx="12.0" ry="12.0" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<polyline points="140,334 140,380" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<polyline points="115,350 165,350" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<polyline points="117,405 140,380 163,405" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<text x="140" y="441.0" font-family="Arial" font-size="23" font-weight="bold" text-anchor="middle" fill="#111111">Data Steward</text>
+<ellipse cx="850.0" cy="140.0" rx="340.0" ry="45.0" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="850.0" y="149.18" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">Tra cứu snapshot dữ liệu vi phạm</text>
+<polyline points="175,350 510,140" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<ellipse cx="850.0" cy="265.0" rx="340.0" ry="45.0" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="850.0" y="274.18" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">Xem dữ liệu gốc và quy tắc lỗi</text>
+<polyline points="175,350 510,265" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<ellipse cx="850.0" cy="390.0" rx="340.0" ry="45.0" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="850.0" y="399.18" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">Lưu bản sửa để kiểm tra lại</text>
+<polyline points="175,350 510,390" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<ellipse cx="850.0" cy="515.0" rx="340.0" ry="45.0" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="850.0" y="524.1800000000001" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">Ghi quyết định ignore</text>
+<polyline points="175,350 510,515" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<ellipse cx="850.0" cy="640.0" rx="340.0" ry="45.0" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="850.0" y="649.18" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">Ghi quyết định reject</text>
+<polyline points="175,350 510,640" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<text x="830" y="781.0" font-family="Arial" font-size="21" font-weight="normal" text-anchor="middle" fill="#111111">Sửa dữ liệu và ignore là hai thao tác riêng. Ignore không tự cho phép vào Silver.</text>
+</svg>

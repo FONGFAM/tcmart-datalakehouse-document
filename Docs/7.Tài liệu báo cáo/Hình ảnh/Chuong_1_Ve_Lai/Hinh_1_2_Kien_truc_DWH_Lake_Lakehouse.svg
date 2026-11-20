@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="560" viewBox="0 0 1400 560"><rect width="100%" height="100%" fill="white"/>
+<text x="700.0" y="47.0" font-family="Arial" font-size="31" font-weight="bold" text-anchor="middle" fill="#111111">CÁC HƯỚNG PHÁT TRIỂN KIẾN TRÚC DỮ LIỆU</text>
+<rect x="20" y="100" width="420" height="355" fill="white" stroke="#8b959e" stroke-width="1.5"/>
+<rect x="20" y="100" width="420" height="46" fill="#edf0f2" stroke="#8b959e" stroke-width="1.5"/>
+<text x="230.0" y="130.0" font-family="Arial" font-size="22" font-weight="bold" text-anchor="middle" fill="#111111">DATA WAREHOUSE</text>
+<text x="230" y="203.0" font-family="Arial" font-size="28" font-weight="normal" text-anchor="middle" fill="#111111">Kho dữ liệu có cấu trúc</text>
+<text x="230" y="239.96" font-family="Arial" font-size="28" font-weight="normal" text-anchor="middle" fill="#111111">Mô hình phục vụ phân tích</text>
+<text x="230" y="276.92" font-family="Arial" font-size="28" font-weight="normal" text-anchor="middle" fill="#111111">Lược đồ được kiểm soát</text>
+<text x="230" y="375.0" font-family="Arial" font-size="25" font-weight="normal" text-anchor="middle" fill="#111111">Cân nhắc: thiết kế tích hợp</text>
+<text x="230" y="408.0" font-family="Arial" font-size="25" font-weight="normal" text-anchor="middle" fill="#111111">và xử lý nguồn đa dạng</text>
+<polygon points="490,275 479.1946347717679,280.21958640933474 479.1946347717679,269.78041359066526" fill="#233b50"/>
+<polyline points="440,275 490,275" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<rect x="490" y="100" width="420" height="355" fill="white" stroke="#8b959e" stroke-width="1.5"/>
+<rect x="490" y="100" width="420" height="46" fill="#edf0f2" stroke="#8b959e" stroke-width="1.5"/>
+<text x="700.0" y="130.0" font-family="Arial" font-size="22" font-weight="bold" text-anchor="middle" fill="#111111">DATA LAKE</text>
+<text x="700" y="203.0" font-family="Arial" font-size="28" font-weight="normal" text-anchor="middle" fill="#111111">Lưu dữ liệu đa định dạng</text>
+<text x="700" y="239.96" font-family="Arial" font-size="28" font-weight="normal" text-anchor="middle" fill="#111111">Giữ bản dữ liệu thô</text>
+<text x="700" y="276.92" font-family="Arial" font-size="28" font-weight="normal" text-anchor="middle" fill="#111111">Tách lưu trữ và xử lý</text>
+<text x="700" y="375.0" font-family="Arial" font-size="25" font-weight="normal" text-anchor="middle" fill="#111111">Cân nhắc: catalog, chất lượng</text>
+<text x="700" y="408.0" font-family="Arial" font-size="25" font-weight="normal" text-anchor="middle" fill="#111111">và quản trị dữ liệu</text>
+<polygon points="960,275 949.1946347717678,280.21958640933474 949.1946347717678,269.78041359066526" fill="#233b50"/>
+<polyline points="910,275 960,275" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<rect x="960" y="100" width="420" height="355" fill="white" stroke="#8b959e" stroke-width="1.5"/>
+<rect x="960" y="100" width="420" height="46" fill="#edf0f2" stroke="#8b959e" stroke-width="1.5"/>
+<text x="1170.0" y="130.0" font-family="Arial" font-size="22" font-weight="bold" text-anchor="middle" fill="#111111">DATA LAKEHOUSE</text>
+<text x="1170" y="203.0" font-family="Arial" font-size="28" font-weight="normal" text-anchor="middle" fill="#111111">Lưu trữ dữ liệu trên lake</text>
+<text x="1170" y="239.96" font-family="Arial" font-size="28" font-weight="normal" text-anchor="middle" fill="#111111">Bổ sung quản lý bảng /</text>
+<text x="1170" y="276.92" font-family="Arial" font-size="28" font-weight="normal" text-anchor="middle" fill="#111111">metadata</text>
+<text x="1170" y="313.88" font-family="Arial" font-size="28" font-weight="normal" text-anchor="middle" fill="#111111">Hỗ trợ phân tích và quản trị</text>
+<text x="1170" y="375.0" font-family="Arial" font-size="25" font-weight="normal" text-anchor="middle" fill="#111111">Cân nhắc: năng lực phụ thuộc</text>
+<text x="1170" y="408.0" font-family="Arial" font-size="25" font-weight="normal" text-anchor="middle" fill="#111111">định dạng bảng và engine</text>
+<text x="700" y="521.0" font-family="Arial" font-size="26" font-weight="normal" text-anchor="middle" fill="#111111">Các mô hình cùng tồn tại; lựa chọn kiến trúc phụ thuộc yêu cầu dữ liệu và vận hành.</text>
+</svg>

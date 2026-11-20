@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="790" viewBox="0 0 1400 790"><rect width="100%" height="100%" fill="white"/>
+<rect x="30" y="30" width="670" height="320" fill="white" stroke="#8b959e" stroke-width="1.5"/>
+<rect x="30" y="30" width="670" height="46" fill="#edf0f2" stroke="#8b959e" stroke-width="1.5"/>
+<text x="365.0" y="60.0" font-family="Arial" font-size="22" font-weight="bold" text-anchor="middle" fill="#111111">KHO VẬN / Excel + CSV</text>
+<text x="365" y="140.0" font-family="Arial" font-size="25" font-weight="normal" text-anchor="middle" fill="#111111">GRN_HEADER: grn_number</text>
+<text x="365" y="173.0" font-family="Arial" font-size="25" font-weight="normal" text-anchor="middle" fill="#111111">GRN_DETAILS: grn_number + line_no</text>
+<text x="365" y="206.0" font-family="Arial" font-size="25" font-weight="normal" text-anchor="middle" fill="#111111">Warehouse audit: audit_id, warehouse_id</text>
+<rect x="730" y="30" width="670" height="320" fill="white" stroke="#8b959e" stroke-width="1.5"/>
+<rect x="730" y="30" width="670" height="46" fill="#edf0f2" stroke="#8b959e" stroke-width="1.5"/>
+<text x="1065.0" y="60.0" font-family="Arial" font-size="22" font-weight="bold" text-anchor="middle" fill="#111111">FINTECH / CSV</text>
+<text x="1065" y="140.0" font-family="Arial" font-size="25" font-weight="normal" text-anchor="middle" fill="#111111">partner_transaction_id, partner_code</text>
+<text x="1065" y="173.0" font-family="Arial" font-size="25" font-weight="normal" text-anchor="middle" fill="#111111">pos_reference_id, transaction_time</text>
+<text x="1065" y="206.0" font-family="Arial" font-size="25" font-weight="normal" text-anchor="middle" fill="#111111">gross_amount, fee_amount, net_amount, status</text>
+<rect x="30" y="390" width="670" height="320" fill="white" stroke="#8b959e" stroke-width="1.5"/>
+<rect x="30" y="390" width="670" height="46" fill="#edf0f2" stroke="#8b959e" stroke-width="1.5"/>
+<text x="365.0" y="420.0" font-family="Arial" font-size="22" font-weight="bold" text-anchor="middle" fill="#111111">THƯƠNG MẠI ĐIỆN TỬ / JSONL</text>
+<text x="365" y="500.0" font-family="Arial" font-size="25" font-weight="normal" text-anchor="middle" fill="#111111">event_id, user_id, customer_phone</text>
+<text x="365" y="533.0" font-family="Arial" font-size="25" font-weight="normal" text-anchor="middle" fill="#111111">event_type, event_timestamp</text>
+<text x="365" y="566.0" font-family="Arial" font-size="25" font-weight="normal" text-anchor="middle" fill="#111111">order_payload → items[]</text>
+<rect x="730" y="390" width="670" height="320" fill="white" stroke="#8b959e" stroke-width="1.5"/>
+<rect x="730" y="390" width="670" height="46" fill="#edf0f2" stroke="#8b959e" stroke-width="1.5"/>
+<text x="1065.0" y="420.0" font-family="Arial" font-size="22" font-weight="bold" text-anchor="middle" fill="#111111">TỶ GIÁ VÀ THỜI TIẾT / JSON</text>
+<text x="1065" y="500.0" font-family="Arial" font-size="25" font-weight="normal" text-anchor="middle" fill="#111111">rates: currency, effective_date, rate</text>
+<text x="1065" y="533.0" font-family="Arial" font-size="25" font-weight="normal" text-anchor="middle" fill="#111111">weather: store_id, date, nhiệt độ, mưa</text>
+<text x="1065" y="566.0" font-family="Arial" font-size="25" font-weight="normal" text-anchor="middle" fill="#111111">Nguồn mô phỏng trong bộ sinh dữ liệu</text>
+</svg>

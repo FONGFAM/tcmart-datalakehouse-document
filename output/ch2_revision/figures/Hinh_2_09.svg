@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="880" viewBox="0 0 1400 880"><rect width="100%" height="100%" fill="white"/>
+<rect x="480" y="25" width="440" height="90" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="700.0" y="61.36" font-family="Arial" font-size="27" font-weight="bold" text-anchor="middle" fill="#111111">OPEN</text>
+<text x="700.0" y="97.0" font-family="Arial" font-size="27" font-weight="bold" text-anchor="middle" fill="#111111">Bản ghi đang vi phạm</text>
+<rect x="40" y="260" width="390" height="140" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="235.0" y="303.54" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">edit</text>
+<text x="235.0" y="339.18" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">Lưu bản sửa và dữ liệu gốc</text>
+<text x="235.0" y="374.82000000000005" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">Chờ pipeline kiểm tra lại</text>
+<rect x="505" y="260" width="390" height="140" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="700.0" y="303.54" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">ignore / reject</text>
+<text x="700.0" y="339.18" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">Lưu quyết định xử lý</text>
+<text x="700.0" y="374.82000000000005" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">Không tự đưa vào Silver</text>
+<rect x="970" y="260" width="390" height="140" fill="#edf0f2" stroke="#233b50" stroke-width="1.5"/>
+<text x="1165.0" y="303.54" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">EXPIRED / OUTDATED</text>
+<text x="1165.0" y="339.18" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">Có hàm đánh giá</text>
+<text x="1165.0" y="374.82000000000005" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">Chưa nối vào runner chính</text>
+<polygon points="235,260 229.78041359066523,249.19463477176788 240.21958640933477,249.19463477176788" fill="#233b50"/>
+<polyline points="700,115 700,180 235,180 235,260" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<polygon points="700,260 694.7804135906653,249.19463477176788 705.2195864093347,249.19463477176788" fill="#233b50"/>
+<polyline points="700,115 700,180 700,180 700,260" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<polygon points="1165,260 1159.7804135906651,249.19463477176788 1170.2195864093349,249.19463477176788" fill="#233b50"/>
+<polyline points="700,115 700,180 1165,180 1165,260" fill="none" stroke="#233b50" stroke-width="1.5" stroke-dasharray="8 7"/>
+<rect x="40" y="490" width="390" height="100" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="235.0" y="532.0" font-family="Arial" font-size="25" font-weight="normal" text-anchor="middle" fill="#111111">Pipeline đọc và áp dụng bản sửa</text>
+<text x="235.0" y="565.0" font-family="Arial" font-size="25" font-weight="normal" text-anchor="middle" fill="#111111">Kiểm tra lại toàn bộ quy tắc</text>
+<polygon points="235,490 229.78041359066523,479.1946347717679 240.21958640933477,479.1946347717679" fill="#233b50"/>
+<polyline points="235,400 235,490" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<rect x="40" y="710" width="390" height="100" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="235.0" y="751.36" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">Không đạt</text>
+<text x="235.0" y="787.0" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">Tiếp tục cách ly</text>
+<rect x="505" y="710" width="390" height="100" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="700.0" y="751.36" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">Đạt</text>
+<text x="700.0" y="787.0" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">Silver + resolve vi phạm cũ</text>
+<polygon points="235,710 229.78041359066523,699.1946347717678 240.21958640933477,699.1946347717678" fill="#233b50"/>
+<polyline points="235,590 235,710" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<polygon points="700,710 694.7804135906653,699.1946347717678 705.2195864093347,699.1946347717678" fill="#233b50"/>
+<polyline points="235,590 235,650 700,650 700,710" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<text x="1150" y="583.0" font-family="Arial" font-size="23" font-weight="normal" text-anchor="middle" fill="#111111">Nét đứt biểu thị phần</text>
+<text x="1150" y="613.36" font-family="Arial" font-size="23" font-weight="normal" text-anchor="middle" fill="#111111">chưa tích hợp vào luồng chính.</text>
+<text x="1150" y="643.72" font-family="Arial" font-size="23" font-weight="normal" text-anchor="middle" fill="#111111">Không có hàng đợi RE_ENQUEUE</text>
+<text x="1150" y="674.08" font-family="Arial" font-size="23" font-weight="normal" text-anchor="middle" fill="#111111">được giả định trong sơ đồ.</text>
+</svg>

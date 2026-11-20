@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1100" viewBox="0 0 1500 1100"><rect width="100%" height="100%" fill="white"/>
+<rect x="8.0" y="20" width="144" height="90" fill="#edf0f2" stroke="#233b50" stroke-width="1.5"/>
+<text x="80.0" y="58.28" font-family="Arial" font-size="21" font-weight="bold" text-anchor="middle" fill="#111111">Kỹ sư dữ</text>
+<text x="80.0" y="86.0" font-family="Arial" font-size="21" font-weight="bold" text-anchor="middle" fill="#111111">liệu</text>
+<polyline points="80.0,110 80.0,1000" fill="none" stroke="#233b50" stroke-width="1.5" stroke-dasharray="8 7"/>
+<rect x="276.0" y="20" width="144" height="90" fill="#edf0f2" stroke="#233b50" stroke-width="1.5"/>
+<text x="348.0" y="58.28" font-family="Arial" font-size="21" font-weight="bold" text-anchor="middle" fill="#111111">Job đối</text>
+<text x="348.0" y="86.0" font-family="Arial" font-size="21" font-weight="bold" text-anchor="middle" fill="#111111">soát</text>
+<polyline points="348.0,110 348.0,1000" fill="none" stroke="#233b50" stroke-width="1.5" stroke-dasharray="8 7"/>
+<rect x="544.0" y="20" width="144" height="90" fill="#edf0f2" stroke="#233b50" stroke-width="1.5"/>
+<text x="616.0" y="72.14" font-family="Arial" font-size="21" font-weight="bold" text-anchor="middle" fill="#111111">Silver POS</text>
+<polyline points="616.0,110 616.0,1000" fill="none" stroke="#233b50" stroke-width="1.5" stroke-dasharray="8 7"/>
+<rect x="812.0" y="20" width="144" height="90" fill="#edf0f2" stroke="#233b50" stroke-width="1.5"/>
+<text x="884.0" y="58.28" font-family="Arial" font-size="21" font-weight="bold" text-anchor="middle" fill="#111111">Bronze</text>
+<text x="884.0" y="86.0" font-family="Arial" font-size="21" font-weight="bold" text-anchor="middle" fill="#111111">sao kê</text>
+<polyline points="884.0,110 884.0,1000" fill="none" stroke="#233b50" stroke-width="1.5" stroke-dasharray="8 7"/>
+<rect x="1080.0" y="20" width="144" height="90" fill="#edf0f2" stroke="#233b50" stroke-width="1.5"/>
+<text x="1152.0" y="58.28" font-family="Arial" font-size="21" font-weight="bold" text-anchor="middle" fill="#111111">Silver kết</text>
+<text x="1152.0" y="86.0" font-family="Arial" font-size="21" font-weight="bold" text-anchor="middle" fill="#111111">quả</text>
+<polyline points="1152.0,110 1152.0,1000" fill="none" stroke="#233b50" stroke-width="1.5" stroke-dasharray="8 7"/>
+<rect x="1348.0" y="20" width="144" height="90" fill="#edf0f2" stroke="#233b50" stroke-width="1.5"/>
+<text x="1420.0" y="72.14" font-family="Arial" font-size="21" font-weight="bold" text-anchor="middle" fill="#111111">Quarantine</text>
+<polyline points="1420.0,110 1420.0,1000" fill="none" stroke="#233b50" stroke-width="1.5" stroke-dasharray="8 7"/>
+<polygon points="348.0,225.0 337.1946347717679,230.21958640933477 337.1946347717679,219.78041359066523" fill="#233b50"/>
+<polyline points="80.0,225.0 348.0,225.0" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<text x="214.0" y="174.0" font-family="Arial" font-size="25" font-weight="normal" text-anchor="middle" fill="#111111">1. Khởi chạy module</text>
+<text x="214.0" y="207.0" font-family="Arial" font-size="25" font-weight="normal" text-anchor="middle" fill="#111111">đối soát</text>
+<polygon points="616.0,339.2857142857143 605.1946347717678,344.505300695049 605.1946347717678,334.06612787637954" fill="#233b50"/>
+<polyline points="348.0,339.2857142857143 616.0,339.2857142857143" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<text x="482.0" y="321.2857142857143" font-family="Arial" font-size="25" font-weight="normal" text-anchor="middle" fill="#111111">2. Đọc OrderPayment</text>
+<polygon points="884.0,453.57142857142856 873.1946347717678,458.7910149807633 873.1946347717678,448.3518421620938" fill="#233b50"/>
+<polyline points="348.0,453.57142857142856 884.0,453.57142857142856" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<text x="616.0" y="435.57142857142856" font-family="Arial" font-size="25" font-weight="normal" text-anchor="middle" fill="#111111">3. Đọc sao kê CSV</text>
+<polygon points="348.0,527.8571428571429 358.8053652282321,522.6375564478082 358.8053652282321,533.0767292664776" fill="#233b50"/>
+<polyline points="348.0,502.85714285714283 393.0,502.85714285714283 393.0,527.8571428571429 348.0,527.8571428571429" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<text x="408.0" y="503.85714285714283" font-family="Arial" font-size="21" font-weight="normal" text-anchor="start" fill="#111111">4. Chuẩn hóa khóa tham chiếu</text>
+<polygon points="348.0,642.1428571428571 358.8053652282321,636.9232707335224 358.8053652282321,647.3624435521918" fill="#233b50"/>
+<polyline points="348.0,617.1428571428571 393.0,617.1428571428571 393.0,642.1428571428571 348.0,642.1428571428571" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<text x="408.0" y="618.1428571428571" font-family="Arial" font-size="21" font-weight="normal" text-anchor="start" fill="#111111">5. Full outer join; so tiền / trạng thái</text>
+<polygon points="1152.0,796.4285714285714 1141.1946347717678,801.6481578379062 1141.1946347717678,791.2089850192367" fill="#233b50"/>
+<polyline points="348.0,796.4285714285714 1152.0,796.4285714285714" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<text x="750.0" y="778.4285714285714" font-family="Arial" font-size="25" font-weight="normal" text-anchor="middle" fill="#111111">6. Ghi payment_reconciliation</text>
+<polygon points="1420.0,910.7142857142857 1409.1946347717678,915.9338721236204 1409.1946347717678,905.4946993049509" fill="#233b50"/>
+<polyline points="348.0,910.7142857142857 1420.0,910.7142857142857" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<text x="884.0" y="892.7142857142857" font-family="Arial" font-size="25" font-weight="normal" text-anchor="middle" fill="#111111">7. Ghi các giao dịch sai lệch</text>
+<text x="750" y="1052.0" font-family="Arial" font-size="22" font-weight="normal" text-anchor="middle" fill="#111111">Module riêng; cần kiểm soát khóa trùng và giới hạn fallback demo trước khi tự động hóa.</text>
+</svg>

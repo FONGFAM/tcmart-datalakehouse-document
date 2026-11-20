@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="800" viewBox="0 0 1500 800"><rect width="100%" height="100%" fill="white"/>
+<text x="750.0" y="47.0" font-family="Arial" font-size="31" font-weight="bold" text-anchor="middle" fill="#111111">MÔ HÌNH HÌNH SAO PHỤC VỤ PHÂN TÍCH BÁN HÀNG</text>
+<rect x="25" y="100" width="360" height="50" fill="#edf0f2" stroke="#233b50" stroke-width="1.5"/>
+<text x="205.0" y="134.18" font-family="Arial" font-size="27" font-weight="bold" text-anchor="middle" fill="#111111">DIM_DATE</text>
+<rect x="25" y="150" width="360" height="115" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="205.0" y="198.86" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">PK date_key</text>
+<text x="205.0" y="234.5" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">full_date, month, year</text>
+<rect x="1115" y="100" width="360" height="50" fill="#edf0f2" stroke="#233b50" stroke-width="1.5"/>
+<text x="1295.0" y="134.18" font-family="Arial" font-size="27" font-weight="bold" text-anchor="middle" fill="#111111">DIM_PRODUCT</text>
+<rect x="1115" y="150" width="360" height="115" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="1295.0" y="198.86" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">PK product_key</text>
+<text x="1295.0" y="234.5" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">product_id, product_name</text>
+<rect x="25" y="305" width="360" height="50" fill="#edf0f2" stroke="#233b50" stroke-width="1.5"/>
+<text x="205.0" y="339.18" font-family="Arial" font-size="27" font-weight="bold" text-anchor="middle" fill="#111111">DIM_STORE</text>
+<rect x="25" y="355" width="360" height="115" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="205.0" y="403.86" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">PK store_key</text>
+<text x="205.0" y="439.5" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">store_id, store_name</text>
+<rect x="1115" y="305" width="360" height="50" fill="#edf0f2" stroke="#233b50" stroke-width="1.5"/>
+<text x="1295.0" y="339.18" font-family="Arial" font-size="27" font-weight="bold" text-anchor="middle" fill="#111111">DIM_EMPLOYEE</text>
+<rect x="1115" y="355" width="360" height="115" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="1295.0" y="403.86" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">PK employee_key</text>
+<text x="1295.0" y="439.5" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">employee_id, full_name</text>
+<rect x="25" y="510" width="360" height="50" fill="#edf0f2" stroke="#233b50" stroke-width="1.5"/>
+<text x="205.0" y="544.18" font-family="Arial" font-size="27" font-weight="bold" text-anchor="middle" fill="#111111">DIM_CUSTOMER</text>
+<rect x="25" y="560" width="360" height="115" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="205.0" y="608.86" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">PK customer_key</text>
+<text x="205.0" y="644.5" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">customer_id, full_name</text>
+<rect x="1115" y="510" width="360" height="50" fill="#edf0f2" stroke="#233b50" stroke-width="1.5"/>
+<text x="1295.0" y="544.18" font-family="Arial" font-size="27" font-weight="bold" text-anchor="middle" fill="#111111">DIM_VOUCHER</text>
+<rect x="1115" y="560" width="360" height="115" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="1295.0" y="608.86" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">PK voucher_key</text>
+<text x="1295.0" y="644.5" font-family="Arial" font-size="27" font-weight="normal" text-anchor="middle" fill="#111111">voucher_id, voucher_code</text>
+<rect x="485" y="100" width="530" height="66" fill="#edf0f2" stroke="#233b50" stroke-width="1.5"/>
+<text x="750.0" y="143.88" font-family="Arial" font-size="32" font-weight="bold" text-anchor="middle" fill="#111111">FACT_SALES</text>
+<rect x="485" y="166" width="530" height="554" fill="white" stroke="#233b50" stroke-width="1.5"/>
+<text x="750.0" y="286.2" font-family="Arial" font-size="28" font-weight="normal" text-anchor="middle" fill="#111111">Grain: một dòng sản phẩm trên hóa đơn</text>
+<text x="750.0" y="323.15999999999997" font-family="Arial" font-size="28" font-weight="normal" text-anchor="middle" fill="#111111"></text>
+<text x="750.0" y="360.12" font-family="Arial" font-size="28" font-weight="normal" text-anchor="middle" fill="#111111">PK sales_key</text>
+<text x="750.0" y="397.08" font-family="Arial" font-size="28" font-weight="normal" text-anchor="middle" fill="#111111">FK date_key, store_key, customer_key</text>
+<text x="750.0" y="434.03999999999996" font-family="Arial" font-size="28" font-weight="normal" text-anchor="middle" fill="#111111">FK product_key, employee_key,</text>
+<text x="750.0" y="471.0" font-family="Arial" font-size="28" font-weight="normal" text-anchor="middle" fill="#111111">voucher_key</text>
+<text x="750.0" y="507.96000000000004" font-family="Arial" font-size="28" font-weight="normal" text-anchor="middle" fill="#111111"></text>
+<text x="750.0" y="544.9200000000001" font-family="Arial" font-size="28" font-weight="normal" text-anchor="middle" fill="#111111">Số đo nghiệp vụ</text>
+<text x="750.0" y="581.88" font-family="Arial" font-size="28" font-weight="normal" text-anchor="middle" fill="#111111">quantity • gross_amount</text>
+<text x="750.0" y="618.84" font-family="Arial" font-size="28" font-weight="normal" text-anchor="middle" fill="#111111">discount_amount • net_amount</text>
+<polyline points="385,182 485,182" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<text x="403" y="173.0" font-family="Arial" font-size="23" font-weight="normal" text-anchor="middle" fill="#111111">1</text>
+<text x="466" y="173.0" font-family="Arial" font-size="23" font-weight="normal" text-anchor="middle" fill="#111111">N</text>
+<polyline points="1015,182 1115,182" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<text x="1034" y="173.0" font-family="Arial" font-size="23" font-weight="normal" text-anchor="middle" fill="#111111">N</text>
+<text x="1096" y="173.0" font-family="Arial" font-size="23" font-weight="normal" text-anchor="middle" fill="#111111">1</text>
+<polyline points="385,387 485,387" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<text x="403" y="378.0" font-family="Arial" font-size="23" font-weight="normal" text-anchor="middle" fill="#111111">1</text>
+<text x="466" y="378.0" font-family="Arial" font-size="23" font-weight="normal" text-anchor="middle" fill="#111111">N</text>
+<polyline points="1015,387 1115,387" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<text x="1034" y="378.0" font-family="Arial" font-size="23" font-weight="normal" text-anchor="middle" fill="#111111">N</text>
+<text x="1096" y="378.0" font-family="Arial" font-size="23" font-weight="normal" text-anchor="middle" fill="#111111">1</text>
+<polyline points="385,592 485,592" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<text x="403" y="583.0" font-family="Arial" font-size="23" font-weight="normal" text-anchor="middle" fill="#111111">1</text>
+<text x="466" y="583.0" font-family="Arial" font-size="23" font-weight="normal" text-anchor="middle" fill="#111111">N</text>
+<polyline points="1015,592 1115,592" fill="none" stroke="#233b50" stroke-width="1.5"/>
+<text x="1034" y="583.0" font-family="Arial" font-size="23" font-weight="normal" text-anchor="middle" fill="#111111">N</text>
+<text x="1096" y="583.0" font-family="Arial" font-size="23" font-weight="normal" text-anchor="middle" fill="#111111">1</text>
+<text x="750" y="771.0" font-family="Arial" font-size="25" font-weight="normal" text-anchor="middle" fill="#111111">PK: khóa chính • FK: khóa tham chiếu logic • Mỗi chiều liên kết với nhiều dòng Fact</text>
+</svg>
