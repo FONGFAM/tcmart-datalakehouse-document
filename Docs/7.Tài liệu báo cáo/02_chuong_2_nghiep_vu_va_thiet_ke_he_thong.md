@@ -229,8 +229,16 @@ Nhằm làm rõ quy trình tương tác và xử lý dữ liệu, hệ thống �
 | **Tác nhân** | Tác nhân hệ thống (Apache Airflow Scheduler), Kỹ sư dữ liệu (giám sát) |
 | **Mô tả** | Tự động hóa việc trích xuất các giao dịch mới phát sinh trong ngày từ SQL Server POS, chuyển đổi tại Silver và nạp vào ClickHouse Gold. |
 | **Tiền điều kiện** | Dịch vụ SQL Server, MinIO, ClickHouse và Airflow đang ở trạng thái hoạt động; khóa `pipeline_lock` khả dụng. |
-| **Luồng sự kiện chính** | 1. Airflow Scheduler kích hoạt task theo lịch `@daily` vào lúc 01:00 sáng.<br>2. Hệ thống kiểm tra và chiếm dụng file lock độc quyền `/tmp/tcmart_pos_pipeline.lock`.<br>3. Trích xuất các bản ghi thay đổi (CDC) theo ngày `run_date` và ghi vào Bronze Zone dạng Parquet.<br>4. PySpark đọc dữ liệu Bronze, thực hiện làm sạch và chạy các quy tắc Soda Core DQ.<br>5. Các bản ghi lỗi được phân luồng sang Quarantine Store; các bản ghi đạt chuẩn được nạp vào Silver.<br>6. Xử lý cập nhật biến động SCD Type 2 cho các Dimensions và nạp Fact Sales vào bảng tạm Staging.<br>7. Thực thi hoán đổi bảng tạm (Table Swap) sang bảng Gold chính thức trên ClickHouse.<br>8. Giải phóng `pipeline_lock`, ghi nhận nhật ký hoàn thành và gửi callback thông báo. |
-| **Luồng thay thế** | 2a. Khóa `pipeline_lock` đang bị chiếm bởi một tiến trình khác: Hệ thống từ chối chạy đan xen, Airflow đưa tác vụ vào hàng đợi thử lại (Retry) sau 5 phút.<br>4a. Tệp nguồn bị hỏng cấu trúc (Corrupted Parquet): Hệ thống bắn cảnh báo, ghi log lỗi và dừng tác vụ nạp. |
+| **Luồng sự kiện chính** | **Bước 1**: Airflow Scheduler kích hoạt tác vụ theo lịch định kỳ hàng ngày vào lúc 01:00 sáng. |
+| | **Bước 2**: Hệ thống kiểm tra và chiếm dụng khóa tiến trình độc quyền `/tmp/tcmart_pos_pipeline.lock`. |
+| | **Bước 3**: Trích xuất các bản ghi thay đổi (CDC) theo ngày `run_date` và ghi vào Bronze Zone dạng Parquet. |
+| | **Bước 4**: PySpark đọc dữ liệu Bronze, thực hiện làm sạch và chạy các quy tắc Soda Core DQ. |
+| | **Bước 5**: Các bản ghi lỗi được phân luồng sang Quarantine Store; các bản ghi đạt chuẩn được nạp vào Silver. |
+| | **Bước 6**: Xử lý cập nhật biến động SCD Type 2 cho các Dimensions và nạp Fact Sales vào bảng tạm Staging. |
+| | **Bước 7**: Thực thi hoán đổi bảng tạm (Table Swap) sang bảng Gold chính thức trên ClickHouse. |
+| | **Bước 8**: Giải phóng `pipeline_lock`, ghi nhận nhật ký hoàn thành và gửi callback thông báo. |
+| **Luồng thay thế** | **Trường hợp 2a**: Khóa `pipeline_lock` đang bị chiếm bởi một tiến trình khác: Hệ thống từ chối chạy đan xen, Airflow đưa tác vụ vào hàng đợi thử lại sau 5 phút. |
+| | **Trường hợp 4a**: Tệp nguồn bị hỏng cấu trúc (Corrupted Parquet): Hệ thống cảnh báo, ghi log lỗi và dừng tác vụ nạp. |
 | **Hậu điều kiện** | Dữ liệu giao dịch ngày mới được cập nhật an toàn vào tầng Gold; không có hiện tượng trùng lặp dữ liệu (Idempotent). |
 
 ---
@@ -243,8 +251,14 @@ Nhằm làm rõ quy trình tương tác và xử lý dữ liệu, hệ thống �
 | **Tác nhân** | Quản lý cửa hàng, Kế toán kiểm toán (Auditor) |
 | **Mô tả** | Tự động tính toán số tiền mặt lý thuyết theo hệ thống, đối chiếu với số tiền mặt kiểm đếm thực tế của nhân viên thu ngân và gắn nhãn mức độ rủi ro thất thoát. |
 | **Tiền điều kiện** | Ca thu ngân đã thực hiện đóng ca và nhập số tiền mặt kiểm đếm cuối ca vào cơ sở dữ liệu nguồn. |
-| **Luồng sự kiện chính** | 1. Tiến trình kiểm toán PySpark quét bảng `CashierShift` và bảng chi tiết thanh toán `OrderPayment`.<br>2. Tính tổng tiền mặt thu vào: $Total\_Cash\_In = \sum (\text{Thanh toán tiền mặt trong ca})$.<br>3. Tính tổng tiền hoàn trả khách: $Total\_Cash\_Refund = \sum (\text{Hoàn tiền mặt trong ca})$.<br>4. Xác định tiền mặt hệ thống: $System\_Cash = Cash\_Opening + Total\_Cash\_In - Total\_Cash\_Refund$.<br>5. Tính toán chênh lệch kiểm toán: $Variance = Actual\_Cash\_Closing - System\_Cash$.<br>6. Gắn cờ phân loại: $Variance = 0$ (Cân đối); $Variance > 0$ (Thừa tiền mặt); $Variance < 0$ (Thất thoát tiền mặt).<br>7. Ghi nhận kết quả vào bảng sự kiện `FACT_CASHIER_SHIFT` phục vụ hiển thị trên Superset. |
-| **Luồng thay thế** | 5a. Mức độ thiếu hụt vượt quá ngưỡng trọng yếu (> 500,000 VND): Hệ thống tự động kích hoạt cảnh báo bất thường và đẩy vào bảng theo dõi rủi ro kiểm toán nội bộ. |
+| **Luồng sự kiện chính** | **Bước 1**: Tiến trình kiểm toán PySpark quét bảng `CashierShift` và bảng chi tiết thanh toán `OrderPayment`. |
+| | **Bước 2**: Tính tổng tiền mặt thu vào: $Total\_Cash\_In = \sum (	ext{Thanh toán tiền mặt trong ca})$. |
+| | **Bước 3**: Tính tổng tiền hoàn trả khách: $Total\_Cash\_Refund = \sum (	ext{Hoàn tiền mặt trong ca})$. |
+| | **Bước 4**: Xác định tiền mặt hệ thống: $System\_Cash = Cash\_Opening + Total\_Cash\_In - Total\_Cash\_Refund$. |
+| | **Bước 5**: Tính toán chênh lệch kiểm toán: $Variance = Actual\_Cash\_Closing - System\_Cash$. |
+| | **Bước 6**: Gắn cờ phân loại: Cân đối ($Variance = 0$); Thừa tiền mặt ($Variance > 0$); Thất thoát tiền mặt ($Variance < 0$). |
+| | **Bước 7**: Ghi nhận kết quả vào bảng sự kiện `FACT_CASHIER_SHIFT` phục vụ hiển thị trên Superset. |
+| **Luồng thay thế** | **Trường hợp 5a**: Mức độ thiếu hụt vượt quá ngưỡng trọng yếu (> 500,000 VND): Hệ thống tự động kích hoạt cảnh báo bất thường và đẩy vào bảng theo dõi rủi ro kiểm toán nội bộ. |
 | **Hậu điều kiện** | Mọi ca thu ngân đều được đối soát minh bạch; ban quản lý có đủ bằng chứng quy trách nhiệm vật chất. |
 
 ---
@@ -257,8 +271,15 @@ Nhằm làm rõ quy trình tương tác và xử lý dữ liệu, hệ thống �
 | **Tác nhân** | Chuyên viên quản trị dữ liệu (Data Steward) |
 | **Mô tả** | Chuyên viên truy cập cổng Java Spring Boot để tra cứu bản ghi bị lỗi, xác minh nghiệp vụ, sửa lỗi hoặc gán cờ bỏ qua quy tắc kiểm tra để đưa bản ghi trở lại đường ống xử lý. |
 | **Tiền điều kiện** | Bản ghi lỗi đang ở trạng thái `PENDING` trong kho lưu trữ `QuarantineStore`. |
-| **Luồng sự kiện chính** | 1. Chuyên viên đăng nhập vào ứng dụng web Data Steward UI (`http://localhost:8000`).<br>2. Lọc danh sách bản ghi lỗi theo mã lỗi (ví dụ: `ERR_INVALID_RANGE`, `ERR_FX_ANOMALY`) hoặc theo ngày phát sinh.<br>3. Chọn xem chi tiết một bản ghi: hệ thống hiển thị dữ liệu gốc, thông điệp lỗi và mã quy tắc bị vi phạm.<br>4. Chuyên viên phân tích nghiệp vụ:<br>&nbsp;&nbsp;&nbsp;&nbsp;a) Nếu dữ liệu bị sai: Chuyên viên chỉnh sửa trực tiếp giá trị trên giao diện và bấm "Cập nhật".<br>&nbsp;&nbsp;&nbsp;&nbsp;b) Nếu dữ liệu thực tế đúng (ngoại lệ hợp lệ): Chuyên viên bấm "Duyệt & Bỏ qua rule" (`Ignore Rule`).<br>5. Hệ thống cập nhật trạng thái bản ghi thành `APPROVED`, gắn danh sách rule cần bỏ qua và đưa bản ghi vào hàng đợi tái xử lý.<br>6. Ở chu kỳ ETL tiếp theo, PySpark đọc lại bản ghi đã duyệt, bỏ qua các rule được miễn trừ và nạp vào Silver. |
-| **Luồng thay thế** | 4c. Bản ghi là rác không thể khắc phục: Chuyên viên bấm "Từ chối" (`REJECTED`) kèm ghi chú lý do giải trình.<br>4d. Bản ghi trong nguồn đã được nhân viên sửa và sinh bản ghi mới: Hệ thống tự động đánh dấu bản ghi cũ trong Quarantine là `OUTDATED`.<br>4e. Bản ghi tồn tại quá 30 ngày không ai xử lý: Hệ thống tự động chuyển sang trạng thái `EXPIRED`. |
+| **Luồng sự kiện chính** | **Bước 1**: Chuyên viên đăng nhập vào ứng dụng web Data Steward UI (`http://localhost:8000`). |
+| | **Bước 2**: Lọc danh sách bản ghi lỗi theo mã lỗi (ví dụ: `ERR_INVALID_RANGE`, `ERR_FX_ANOMALY`) hoặc theo ngày phát sinh. |
+| | **Bước 3**: Chọn xem chi tiết một bản ghi: hệ thống hiển thị dữ liệu gốc, thông điệp lỗi và mã quy tắc bị vi phạm. |
+| | **Bước 4**: Chuyên viên phân tích nghiệp vụ: nếu dữ liệu bị sai thì chỉnh sửa trực tiếp giá trị trên giao diện và bấm Cập nhật; nếu dữ liệu thực tế đúng thì bấm Duyệt và Bỏ qua quy tắc (`Ignore Rule`). |
+| | **Bước 5**: Hệ thống cập nhật trạng thái bản ghi thành `APPROVED`, gắn danh sách quy tắc cần bỏ qua và đưa bản ghi vào hàng đợi tái xử lý. |
+| | **Bước 6**: Ở chu kỳ ETL tiếp theo, PySpark đọc lại bản ghi đã duyệt, bỏ qua các quy tắc được miễn trừ và nạp vào Silver. |
+| **Luồng thay thế** | **Trường hợp 4a**: Bản ghi là dữ liệu rác không thể khắc phục: Chuyên viên bấm Từ chối (`REJECTED`) kèm ghi chú lý do giải trình. |
+| | **Trường hợp 4b**: Nguồn phát sinh bản ghi mới: Hệ thống tự động đánh dấu bản ghi cũ trong Quarantine là `OUTDATED`. |
+| | **Trường hợp 4c**: Bản ghi tồn tại quá 30 ngày không ai xử lý: Hệ thống tự động chuyển sang trạng thái hết hạn `EXPIRED`. |
 | **Hậu điều kiện** | Bản ghi lỗi được giải phóng khỏi vùng cách ly đúng quy trình; không để lọt dữ liệu bẩn vào kho dữ liệu Gold. |
 
 ---
@@ -271,8 +292,13 @@ Nhằm làm rõ quy trình tương tác và xử lý dữ liệu, hệ thống �
 | **Tác nhân** | Tác nhân hệ thống (Apache Spark & ClickHouse Driver) |
 | **Mô tả** | Đảm bảo việc nạp dữ liệu vào các bảng Fact/Dimension của ClickHouse diễn ra an toàn, không làm gián đoạn các truy vấn báo cáo đang chạy và đảm bảo tính lũy đẳng (Idempotency). |
 | **Tiền điều kiện** | Dữ liệu sạch tầng Silver đã sẵn sàng trên MinIO. |
-| **Luồng sự kiện chính** | 1. Tiến trình PySpark tạo một bảng tạm `staging_fact_sales` có cùng cấu trúc với bảng đích trên ClickHouse.<br>2. Nạp toàn bộ dữ liệu đã được tính toán khóa thay thế (Surrogate Key) vào bảng tạm `staging_fact_sales`.<br>3. Kiểm tra tính toàn vẹn số lượng dòng và tổng giá trị kiểm soát (Checksum / Row Count verification).<br>4. Thực thi câu lệnh hoán đổi hoặc xóa phân vùng trùng lặp theo ngày: `ALTER TABLE fact_sales DROP PARTITION run_date`.<br>5. Nạp dữ liệu từ bảng tạm sang bảng đích chính thức `fact_sales`.<br>6. Xóa bỏ bảng tạm sau khi hoàn tất. |
-| **Luồng thay thế** | 3a. Dữ liệu trên bảng tạm không khớp tổng dòng kiểm soát: Hệ thống rollback, hủy bảng tạm và giữ nguyên bảng đích cũ. |
+| **Luồng sự kiện chính** | **Bước 1**: Tiến trình PySpark tạo một bảng tạm `staging_fact_sales` có cùng cấu trúc với bảng đích trên ClickHouse. |
+| | **Bước 2**: Nạp toàn bộ dữ liệu đã được tính toán khóa thay thế (Surrogate Key) vào bảng tạm `staging_fact_sales`. |
+| | **Bước 3**: Kiểm tra tính toàn vẹn số lượng dòng và tổng giá trị kiểm soát (Checksum / Row Count verification). |
+| | **Bước 4**: Thực thi câu lệnh hoán đổi hoặc xóa phân vùng trùng lặp theo ngày: `ALTER TABLE fact_sales DROP PARTITION run_date`. |
+| | **Bước 5**: Nạp dữ liệu từ bảng tạm sang bảng đích chính thức `fact_sales`. |
+| | **Bước 6**: Xóa bỏ bảng tạm sau khi hoàn tất. |
+| **Luồng thay thế** | **Trường hợp 3a**: Dữ liệu trên bảng tạm không khớp tổng dòng kiểm soát: Hệ thống rollback, hủy bảng tạm và giữ nguyên bảng đích cũ. |
 | **Hậu điều kiện** | Bảng Gold luôn ở trạng thái nhất quán; người dùng dashboard Superset không bao giờ nhìn thấy dữ liệu dở dang. |
 
 ---
