@@ -129,35 +129,29 @@ graph TD
 
 ```mermaid
 flowchart LR
-    subgraph Actors ["Tác nhân (Actors)"]
-        DE((Data Engineer))
-        DS((Data Steward))
-        AUD((Auditor / Accountant))
-        BA((Business Analyst))
-        SYS((Airflow Scheduler))
-    end
-
-    subgraph CoreUC ["Hệ Thống Chức Năng Cốt Lõi"]
+    subgraph SystemBoundary ["HỆ THỐNG TC MART DATA LAKEHOUSE"]
         UC_PIPE(["Quản lý & Giám sát Pipelines"])
-        UC_RUN(["Kích hoạt luồng chạy tăng trưởng hàng ngày"])
-        UC_DQ(["Tra cứu & Xử lý bản ghi cách ly lỗi"])
-        UC_IGNORE(["Phê duyệt & Gán cờ bỏ qua rule vi phạm"])
-        UC_CASH(["Kiểm toán lệch két tiền mặt ca thu ngân"])
-        UC_RECON(["Đối soát chéo liên nguồn POS và Fintech"])
-        UC_SLA(["Đánh giá chỉ số SLA kho vận nhà cung cấp"])
+        UC_RUN(["Kích hoạt luồng nạp hàng ngày"])
+        UC_DQ(["Tra cứu & Xử lý bản ghi cách ly"])
+        UC_IGNORE(["Phê duyệt & Bỏ qua rule vi phạm"])
+        UC_CASH(["Kiểm toán chênh lệch két tiền mặt"])
+        UC_RECON(["Đối soát chéo POS và Fintech"])
+        UC_SLA(["Đánh giá chỉ số SLA kho vận"])
         UC_BI(["Khai thác Dashboard chỉ số kinh doanh"])
-        UC_C360(["Truy vấn hợp nhất chân dung Customer 360"])
+        UC_C360(["Truy vấn hợp nhất Customer 360"])
     end
 
-    DE --> UC_PIPE
-    SYS --> UC_RUN
-    DS --> UC_DQ
-    DS --> UC_IGNORE
-    AUD --> UC_CASH
-    AUD --> UC_RECON
-    AUD --> UC_SLA
-    BA --> UC_BI
-    BA --> UC_C360
+    DE["Data Engineer"] --- UC_PIPE
+    SYS["Airflow Scheduler"] --- UC_RUN
+    DS["Data Steward"] --- UC_DQ
+    DS --- UC_IGNORE
+    AUD["Auditor / Manager"] --- UC_CASH
+    AUD --- UC_RECON
+    AUD --- UC_SLA
+    BA["Business Analyst"] --- UC_BI
+    BA --- UC_C360
+
+    style SystemBoundary fill:#FFFFFF,stroke:#1B365D,stroke-width:2px
 ```
 
 #### Hình 2.3: Sơ đồ Use Case tổng quát của hệ thống
@@ -168,12 +162,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    subgraph IngestionActors ["Tác nhân"]
-        SYS((Airflow Scheduler))
-        DE((Data Engineer))
-    end
-
-    subgraph IngestionUC ["Use Cases Phân Hệ Ingestion"]
+    subgraph IngestionBoundary ["PHÂN HỆ INGESTION & VẬN HÀNH DỮ LIỆU"]
         UC101(["Trích xuất SQL Server POS (16 bảng)"])
         UC102(["Thu thập chứng từ GRN kho vận"])
         UC103(["Ingest sự kiện TMĐT JSONL"])
@@ -182,20 +171,22 @@ flowchart LR
         UC106(["Kiểm tra Checksum tệp nguồn"])
         UC107(["Ghi nhận Raw Parquet vào MinIO"])
         
-        UC101 -.->|<<include>>| UC107
-        UC102 -.->|<<include>>| UC106
-        UC102 -.->|<<include>>| UC107
-        UC103 -.->|<<include>>| UC107
-        UC104 -.->|<<include>>| UC107
-        UC105 -.->|<<include>>| UC107
+        UC101 -.->|include| UC107
+        UC102 -.->|include| UC106
+        UC102 -.->|include| UC107
+        UC103 -.->|include| UC107
+        UC104 -.->|include| UC107
+        UC105 -.->|include| UC107
     end
 
-    SYS --> UC101
-    SYS --> UC102
-    SYS --> UC103
-    SYS --> UC104
-    SYS --> UC105
-    DE --> UC106
+    SYS["Airflow Scheduler"] --- UC101
+    SYS --- UC102
+    SYS --- UC103
+    SYS --- UC104
+    SYS --- UC105
+    DE["Data Engineer"] --- UC106
+
+    style IngestionBoundary fill:#FFFFFF,stroke:#1B365D,stroke-width:2px
 ```
 
 #### Hình 2.4: Sơ đồ Use Case chi tiết: Phân hệ Ingestion & Vận hành dữ liệu
@@ -206,34 +197,31 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    subgraph StewardActors ["Tác nhân"]
-        DS((Data Steward))
-        SPARK((PySpark DQ Engine))
-    end
-
-    subgraph StewardUC ["Use Cases Phân Hệ Data Quality & Quarantine"]
-        UC201(["Quét quy tắc Soda Core"])
+    subgraph DQBoundary ["PHÂN HỆ QUẢN TRỊ CHẤT LƯỢNG & VÙNG CÁCH LY"]
+        UC201(["Quét quy tắc Soda Core DQ"])
         UC202(["Bóc tách bản ghi vi phạm sang Quarantine"])
         UC203(["Tra cứu & lọc bản ghi theo mã lỗi"])
         UC204(["Chỉnh sửa dữ liệu trực tiếp trên UI"])
         UC205(["Phê duyệt & Gán nhãn Ignore Rule"])
         UC206(["Từ chối & Đánh dấu bản ghi rác"])
-        UC207(["Tự động chuyển OUTDATED khi nguồn có bản ghi mới"])
+        UC207(["Tự động chuyển OUTDATED khi có bản ghi mới"])
         UC208(["Tự động chuyển EXPIRED sau 30 ngày"])
         UC209(["Đẩy lại bản ghi vào hàng đợi nạp lại"])
 
-        UC204 -.->|<<include>>| UC205
-        UC205 -.->|<<include>>| UC209
+        UC201 -.->|extend| UC202
+        UC204 -.->|include| UC205
+        UC205 -.->|include| UC209
     end
 
-    SPARK --> UC201
-    UC201 -.->|<<extend>>| UC202
-    SPARK --> UC207
-    SPARK --> UC208
-    DS --> UC203
-    DS --> UC204
-    DS --> UC205
-    DS --> UC206
+    SPARK["PySpark DQ Engine"] --- UC201
+    SPARK --- UC207
+    SPARK --- UC208
+    DS["Data Steward"] --- UC203
+    DS --- UC204
+    DS --- UC205
+    DS --- UC206
+
+    style DQBoundary fill:#FFFFFF,stroke:#1B365D,stroke-width:2px
 ```
 
 #### Hình 2.5: Sơ đồ Use Case chi tiết: Phân hệ Quản trị chất lượng & Cách ly lỗi
