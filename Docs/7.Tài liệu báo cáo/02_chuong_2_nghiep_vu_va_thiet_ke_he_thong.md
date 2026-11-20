@@ -1,6 +1,11 @@
 # CHƯƠNG 2: PHÂN TÍCH NGHIỆP VỤ VÀ THIẾT KẾ HỆ THỐNG
 
-Chương này tập trung phân tích toàn diện các yêu cầu nghiệp vụ thực tế của chuỗi bán lẻ đa kênh TC MART, khảo sát chi tiết năm nguồn dữ liệu vận hành đầu vào, mô hình hóa các quy trình tác nghiệp và thiết kế kiến trúc kỹ thuật cho hệ thống Data Lakehouse. Nhằm kiểm chứng tính đúng đắn và khả thi của các giải thuật xử lý dữ liệu lớn, mô hình doanh nghiệp TC MART được xây dựng như một bối cảnh bán lẻ mô phỏng giả định có độ phức tạp tương đương doanh nghiệp thương mại hiện đại, bao gồm chuỗi cửa hàng vật lý, kênh bán hàng trực tuyến, kho vận trung tâm và các đối tác thanh toán số. Toàn bộ dữ liệu giao dịch, danh mục sản phẩm, biến bản kiểm kê và đối soát tài chính đều là dữ liệu mô phỏng (synthetic data) được sinh tự động có chủ đích, phản ánh đầy đủ cả các giao dịch hợp lệ lẫn các kịch bản ngoại lệ bất thường thường gặp trong thực tế.
+Chương này tập trung phân tích toàn diện các yêu cầu nghiệp vụ thực tế của chuỗi bán lẻ đa kênh TC MART, khảo sát chi tiết năm nguồn dữ liệu vận hành đầu vào, mô hình hóa các quy trình tác nghiệp và thiết kế kiến trúc kỹ thuật cho hệ thống Data Lakehouse. 
+
+**Tuyên bố về phương pháp luận và bối cảnh dữ liệu thực nghiệm:**
+Trong nghiên cứu kỹ thuật dữ liệu doanh nghiệp, dữ liệu giao dịch bán lẻ và tài chính thực tế luôn thuộc diện bảo mật nghiêm ngặt (Non-Disclosure Agreement - NDA) và chứa thông tin định danh cá nhân nhạy cảm của khách hàng (PII) nên không thể tiếp cận trực tiếp. Nhằm đảm bảo tính thực tiễn cao nhất mà không bị đơn giản hóa bài toán theo dạng các bộ dữ liệu phẳng có sẵn trên mạng, **tác giả đã tự nghiên cứu chu trình vận hành bán lẻ, tự tay thiết kế và lập trình xây dựng toàn bộ hệ thống nguồn giả lập hoàn chỉnh (Synthetic Operational Testbed)**. Hệ thống nguồn này bao gồm: cơ sở dữ liệu quan hệ bán lẻ POS 16 bảng chuẩn 3NF trên Microsoft SQL Server; hệ thống chứng từ kho vận Excel (GRN); biên bản kiểm kê kho định kỳ CSV; tệp sao kê giao dịch cổng thanh toán Fintech CSV; luồng sự kiện thương mại điện tử JSON Lines; và giao diện lập trình ứng dụng REST API tỷ giá/thời tiết.
+
+Việc tác giả chủ động thiết kế cơ sở dữ liệu nguồn và các tệp dữ liệu mẫu đóng vai trò là **Đặc tả hợp đồng dữ liệu đầu vào (Input Data Contract)**, đồng thời cho phép tác giả chủ động cài cắm cả các giao dịch hợp lệ lẫn các kịch bản ngoại lệ bất thường (dữ liệu sai số học, chênh lệch két tiền mặt, sai lệch đối soát cổng thanh toán) nhằm kiểm chứng và đánh giá toàn diện năng lực của các đường ống xử lý dữ liệu, cổng kiểm định chất lượng (Data Quality Gate) và giải thuật đối soát liên nguồn tại Chương 3.
 
 Nội dung chương được cấu trúc chặt chẽ thành 4 phần chính:
 - **Mục 2.1**: Khảo sát chi tiết đặc tả kỹ thuật và lược đồ của 5 nguồn dữ liệu đầu vào.
@@ -12,7 +17,10 @@ Nội dung chương được cấu trúc chặt chẽ thành 4 phần chính:
 
 Trong hoạt động vận hành thường nhật của chuỗi siêu thị bán lẻ đa kênh TC MART, dữ liệu nghiệp vụ không được lưu trữ tập trung tại một cơ sở dữ liệu duy nhất mà phát sinh phân tán từ nhiều hệ thống chuyên trách với các định dạng và chu kỳ cập nhật hoàn toàn khác nhau. Tại các điểm bán vật lý (POS), các giao dịch quét mã tính tiền diễn ra liên tục theo thời gian thực; tại trung tâm logistics, thủ kho tiếp nhận các chuyến xe giao hàng từ nhà cung cấp thông qua các tệp bảng tính Excel; các đợt kiểm kê định kỳ đối soát chênh lệch tồn thực tế được xuất ra dưới dạng tệp văn bản CSV; kênh bán hàng trực tuyến (E-Commerce) ghi nhận hành vi đặt hàng qua các luồng sự kiện JSON Lines; trong khi các đối tác tài chính (Fintech) như VNPay, MoMo định kỳ gửi tệp sao kê giao dịch quyết toán vào cuối ngày.
 
-Nhằm thiết lập một nền tảng Data Lakehouse hợp nhất có khả năng tích hợp, làm sạch và phục vụ phân tích đa chiều cho toàn bộ chuỗi cung ứng, mục này tiến hành khảo sát toàn diện đặc tả kỹ thuật, cấu trúc lược đồ, quy tắc toàn vẹn dữ liệu và chiến lược thu thập từ năm nguồn dữ liệu đầu vào cốt lõi.
+Nhằm thiết lập một nền tảng Data Lakehouse hợp nhất có khả năng tích hợp, làm sạch và phục vụ phân tích đa chiều cho toàn bộ chuỗi cung ứng, mục này tiến hành khảo sát và đặc tả toàn diện năm nguồn dữ liệu đầu vào cốt lõi do tác giả thiết kế. Việc trình bày chi tiết lược đồ quan hệ ERD 16 bảng và cấu trúc các tệp mẫu là cơ sở kỹ thuật bắt buộc để:
+1. Xác lập cấu trúc dữ liệu thô (Raw Data Baseline) làm căn cứ đối chiếu cho các đường ống trích xuất dữ liệu lên tầng Bronze.
+2. Định nghĩa các ràng buộc nghiệp vụ và điều kiện hợp lệ làm căn cứ xây dựng bộ quy tắc kiểm định chất lượng dữ liệu (Data Quality Rules) tại tầng Silver.
+3. Làm rõ các khóa nghiệp vụ tự nhiên (Natural Keys) và nguồn gốc số đo phục vụ công tác mô hình hóa đa chiều tầng Gold.
 
 ### 2.1.1. Nguồn cơ sở dữ liệu bán lẻ POS (Microsoft SQL Server)
 
