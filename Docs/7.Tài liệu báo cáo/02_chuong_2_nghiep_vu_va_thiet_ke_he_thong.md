@@ -34,14 +34,36 @@ Hệ thống phục vụ bốn vai trò người dùng (Actors) cùng một tác
 
 ```mermaid
 flowchart TD
-    subgraph SecurityFramework ["MÔ HÌNH PHÂN QUYỀN 4 TẦNG (RBAC & DATA SCOPE)"]
-        L1["Tầng 1: Xác thực Danh tính (Authentication)\nKiểm tra mã định danh và phiên làm việc hợp lệ"]
-        L2["Tầng 2: Phân định Phạm vi Dữ liệu (Data Scope)\nKiểm tra quyền truy cập theo chi nhánh hoặc phân hệ"]
-        L3["Tầng 3: Kiểm soát Vai trò Chức năng (Role Privileges)\nRBAC: Data Engineer, Data Steward, Auditor, Analyst"]
-        L4["Tầng 4: Ràng buộc Trạng thái Dữ liệu (State Integrity)\nChỉ cho phép sửa/duyệt khi bản ghi ở trạng thái PENDING"]
-        
-        L1 --> L2 --> L3 --> L4
+    subgraph Actors ["CÁC VAI TRÒ NGƯỜI DÙNG (ACTORS)"]
+        DE["Kỹ sư dữ liệu (Data Engineer)"]
+        DS["Chuyên viên quản trị dữ liệu (Data Steward)"]
+        AUD["Quản lý & Kế toán kiểm toán (Auditor)"]
+        BA["Nhà phân tích kinh doanh (Business Analyst)"]
     end
+
+    subgraph Layer1 ["TẦNG 1: XÁC THỰC DANH TÍNH (AUTHENTICATION)"]
+        AUTH["Xác thực tập trung qua JWT / Token phiên làm việc\nKiểm tra trạng thái tài khoản đang hoạt động"]
+    end
+
+    subgraph Layer2 ["TẦNG 2: PHÂN ĐỊNH PHẠM VI DỮ LIỆU (DATA SCOPE)"]
+        SCOPE["Phân định chi nhánh cửa hàng (Store Scope)\nPhân định vùng dữ liệu (Bronze / Silver / Gold / Quarantine)"]
+    end
+
+    subgraph Layer3 ["TẦNG 3: KIỂM SOÁT VAI TRÒ CHỨC NĂNG (RBAC PRIVILEGES)"]
+        R_DE["Data Engineer:\n- Toàn quyền DDL / DML hạ tầng\n- Quản trị DAGs Airflow & Pipeline Lock"]
+        R_DS["Data Steward:\n- Tra cứu bản ghi lỗi tại Quarantine\n- Sửa dữ liệu & Duyệt gán cờ Ignore Rule"]
+        R_AUD["Auditor / Manager:\n- Kiểm toán lệch két tiền mặt ca thu ngân\n- Đối soát giao dịch ví điện tử & SLA kho"]
+        R_BA["Business Analyst:\n- Truy vấn dữ liệu tầng Gold (ClickHouse)\n- Khai thác Dashboards trên Apache Superset"]
+    end
+
+    subgraph Layer4 ["TẦNG 4: RÀNG BUỘC TOÀN VẸN TRẠNG THÁI (STATE INTEGRITY)"]
+        STATE["Chỉ cho phép hiệu chỉnh/phê duyệt khi bản ghi ở trạng thái PENDING\nBảo toàn dấu vết lịch sử kiểm toán vĩnh viễn (Audit Trail)"]
+    end
+
+    Actors --> Layer1
+    Layer1 --> Layer2
+    Layer2 --> Layer3
+    Layer3 --> Layer4
 ```
 
 #### Hình 2.1: Sơ đồ kiểm soát phân quyền hệ thống 4 tầng
@@ -91,10 +113,10 @@ graph TD
     F4 --> F43["4.3 Xây dựng bảng Customer 360"]
     F4 --> F44["4.4 Cơ chế Staging Table Swap lũy đẳng"]
 
-    F5 --> F51["5.1 Quản lý DAGs & Khóa tiến trình Airflow"]
-    F5 --> F52["5.2 Khởi động hạ tầng Docker theo pha"]
-    F5 --> F53["5.3 Trực quan hóa Dashboard Apache Superset"]
-    F5 --> F54["5.4 Bộ sinh kịch bản demo 7 ngày liên tục"]
+    F5 --> F51["5.1 Báo cáo doanh thu & hiệu suất sàn"]
+    F5 --> F52["5.2 Kiểm toán chênh lệch két ca thu ngân"]
+    F5 --> F53["5.3 Đối soát chéo đơn hàng POS vs Fintech"]
+    F5 --> F54["5.4 Giám sát tỷ lệ giao hàng SLA kho"]
 ```
 
 #### Hình 2.2: Sơ đồ phân cấp chức năng (BFD) của hệ thống TC MART Data Lakehouse
@@ -939,34 +961,35 @@ sequenceDiagram
     actor Scheduler as Airflow Scheduler
     participant Lock as Shared Pipeline Lock
     participant Extractor as Extractor Job
-    participant MinIO as MinIO Bronze Zone
-    participant Spark as Spark Cleansing & DQ Engine
+    participant Bronze as MinIO Bronze Zone (Raw)
+    participant Spark as Spark Cleansing Engine
     participant QStore as Quarantine Store
+    participant Silver as MinIO Silver Zone (Clean)
     participant ClickHouse as ClickHouse Gold Layer
 
     Scheduler->>Lock: Yêu cầu chiếm dụng khóa độc quyền (/tmp/tcmart_pos_pipeline.lock)
     alt Khóa đang bị tiến trình khác chiếm dụng
         Lock-->>Scheduler: Ném ngoại lệ BlockingIOError
-        Scheduler-->>Scheduler: Đưa tác vụ vào hàng đợi Retry sau 5 phút
+        Scheduler-->>Scheduler: Đưa tác vụ vào hàng đợi thử lại sau 5 phút
     else Chiếm khóa thành công
         Lock-->>Scheduler: Cấp quyền thực thi
         Scheduler->>Extractor: Kích hoạt ExtractPosIncremental.py (--run-date)
-        Extractor->>MinIO: Ghi nhận dữ liệu thô CDC dạng Parquet
-        MinIO-->>Extractor: Xác nhận lưu trữ an toàn
+        Extractor->>Bronze: Ghi nhận dữ liệu thô CDC dạng Parquet
+        Bronze-->>Extractor: Xác nhận lưu trữ an toàn
 
         Scheduler->>Spark: Kích hoạt CleanseAndValidateData.py
-        Spark->>MinIO: Đọc dữ liệu thô Parquet
+        Spark->>Bronze: Đọc dữ liệu thô Parquet
         Spark->>Spark: Kiểm tra quy tắc Soda Core DQ
 
         alt Bản ghi vi phạm quy tắc DQ
             Spark->>QStore: Phân luồng ghi nhận bản ghi lỗi (kèm mã lỗi)
         else Bản ghi đạt chuẩn
-            Spark->>MinIO: Ghi nhận dữ liệu sạch vào Silver Zone
+            Spark->>Silver: Ghi nhận dữ liệu sạch đạt chuẩn vào Silver Zone
         end
 
         Scheduler->>Spark: Kích hoạt BuildDimensions.py & BuildFactSales.py
         Spark->>ClickHouse: Tạo bảng tạm staging_fact_sales và nạp dữ liệu
-        Spark->>ClickHouse: Thực thi xóa phân vùng trùng lặp (DROP PARTITION run_date)
+        Spark->>ClickHouse: Xóa phân vùng trùng lặp (ALTER TABLE DROP PARTITION)
         Spark->>ClickHouse: Hoán đổi dữ liệu từ staging sang bảng chính fact_sales
         ClickHouse-->>Spark: Xác nhận nạp dữ liệu lũy đẳng thành công
 
@@ -984,27 +1007,30 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     autonumber
-    actor AuditService as PySpark Audit Engine
+    actor AuditService as PySpark Reconciliation Engine
     participant POS_Store as Silver POS OrderPayment
     participant Fintech_Store as Silver Fintech Settlement
-    participant Gold_Fact as ClickHouse Fact Payment
-    participant Alert as Notification / Audit Log
+    participant Gold_Fact as ClickHouse Fact Payment & Recon
+    participant Alert as Notification & Audit Service
 
-    AuditService->>POS_Store: Đọc danh sách thanh toán ví điện tử theo ngày
-    AuditService->>Fintech_Store: Đọc tệp sao kê giao dịch từ đối tác MoMo / VNPay
-    AuditService->>AuditService: Thực hiện Full Outer Join theo [pos_order_ref == partner_trans_id]
+    AuditService->>POS_Store: Đọc danh sách giao dịch thanh toán ví theo ngày
+    AuditService->>Fintech_Store: Đọc tệp sao kê từ đối tác (VNPay / MoMo) qua sFTP
+    AuditService->>AuditService: Thực hiện Full Outer Join theo [pos_reference_id == partner_trans_id]
 
     alt Khớp mã và khớp đúng số tiền thanh toán
-        AuditService->>Gold_Fact: Nạp bản ghi với trạng thái RECON_MATCHED
+        AuditService->>Gold_Fact: Ghi nhận trạng thái RECON_MATCHED
     else Giao dịch treo (Fintech có tiền, POS không có đơn)
-        AuditService->>Gold_Fact: Nạp bản ghi với trạng thái ERR_UNMATCHED_FINTECH
-        AuditService->>Alert: Bắn cảnh báo đơn hàng treo cần hoàn tiền
+        AuditService->>Gold_Fact: Ghi nhận trạng thái ERR_UNMATCHED_FINTECH
+        AuditService->>Alert: Phát cảnh báo đơn hàng treo cần hoàn tiền cho khách
     else Giao dịch xuất khống (POS có đơn, Fintech không có tiền)
-        AuditService->>Gold_Fact: Nạp bản ghi với trạng thái ERR_UNMATCHED_POS
-        AuditService->>Alert: Bắn cảnh báo thất thoát tiền hàng tại quầy
-    else Lệch số tiền thanh toán
-        AuditService->>Gold_Fact: Nạp bản ghi với trạng thái ERR_AMOUNT_MISMATCH
-        AuditService->>Alert: Gắn cờ chênh lệch tài chính gửi Kế toán
+        AuditService->>Gold_Fact: Ghi nhận trạng thái ERR_UNMATCHED_POS
+        AuditService->>Alert: Phát cảnh báo nguy cơ thất thoát doanh thu tại quầy
+    else Sai lệch giá trị thanh toán hoặc chênh lệch két (> 500,000 VND)
+        AuditService->>Gold_Fact: Ghi nhận trạng thái ERR_AMOUNT_MISMATCH
+        AuditService->>Alert: Gửi hồ sơ kế toán kiểm toán xử lý chênh lệch trọng yếu (> 500,000 VND)
+    else Sai lệch tỷ giá quy đổi ngoại tệ (> 2%)
+        AuditService->>Gold_Fact: Ghi nhận trạng thái ERR_FX_ANOMALY
+        AuditService->>Alert: Kích hoạt cảnh báo thao túng tỷ giá (Độ lệch > 2%)
     end
 ```
 
