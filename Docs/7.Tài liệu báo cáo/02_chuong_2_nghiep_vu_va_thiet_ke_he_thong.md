@@ -157,7 +157,7 @@ Trong bối cảnh dòng chảy dữ liệu liên tục đó, mô hình bán l�
 - **Thiếu cơ chế cách ly và xử lý dữ liệu lỗi có kiểm soát**: Dữ liệu từ các nguồn phi cấu trúc thường xuyên chứa các lỗi nghiệp vụ nghiêm trọng (như số lượng mua âm, đơn giá bằng không, chiết khấu vượt giá trị đơn). Quy trình cũ hoặc là từ chối toàn bộ lô dữ liệu làm gián đoạn báo cáo, hoặc nạp thẳng dữ liệu lỗi vào hệ thống làm sai lệch chỉ số kinh doanh.
 
 #### b) Định hướng giải pháp của hệ thống
-Để khắc phục triệt để bốn nút thắt trên, đề tài đề xuất thiết lập nền tảng TC MART Data Lakehouse theo mô hình phân tầng Medallion kết hợp các giải pháp chuyên biệt:
+Để khắc phục triệt để bốn nút thắt trên, đề tài đề xuất thiết lập nền tảng TC MART Data Lakehouse theo mô hình phân tầng Medallion [9] kết hợp các giải pháp chuyên biệt:
 - **Hợp nhất dữ liệu tập trung**: Xây dựng kho dữ liệu hồ tích hợp toàn bộ các nguồn dữ liệu phân tán (POS, Excel, CSV, JSONL, API) về một điểm chạm duy nhất tại tầng Bronze trên MinIO, loại bỏ hoàn toàn các ốc đảo thông tin (Data Silos).
 - **Tự động hóa kiểm toán ca thu ngân**: Xây dựng bảng sự kiện `FACT_CASHIER_SHIFT` tự động tính toán số dư tiền mặt lý thuyết theo từng ca, đối chiếu với số tiền kiểm đếm thực tế và tự động gắn nhãn mức độ rủi ro thất thoát khi chênh lệch vượt ngưỡng 500.000 VNĐ.
 - **Tự động hóa đối soát chéo liên nguồn POS - Fintech**: Hiện thực hóa giải thuật Full Outer Join đối chiếu từng giao dịch theo mã tham chiếu `pos_reference_id` và giá trị `gross_amount`, tự động phân loại giao dịch thành các nhóm khớp chuẩn, lệch tiền, xung đột trạng thái hoặc giao dịch treo.
@@ -446,12 +446,12 @@ Hệ thống được thiết kế theo mô hình kiến trúc Data Lakehouse hi
 
 Phân tích sâu luồng dữ liệu (Data Journey) trong sơ đồ Hình 2.9 cho thấy đường đi mạch lạc của một bản ghi giao dịch từ nguồn phát sinh đến tầng phân tích phục vụ:
 1. **Tầng Nguồn đa dạng (Source Systems)**: Bao gồm cơ sở dữ liệu quan hệ bán lẻ POS SQL Server, các tệp bảng tính chứng từ nhập kho Excel (GRN), tệp sao kê Fintech và kiểm kê kho CSV, luồng sự kiện thương mại điện tử JSON Lines và các dịch vụ giao diện lập trình ứng dụng REST API tỷ giá/thời tiết.
-2. **Tầng Bronze (Raw Storage Zone)**: Đóng vai trò kho lưu trữ thô nguyên bản được triển khai trên khoang chứa `tcmart-bronze` của MinIO. Dữ liệu từ các nguồn được trích xuất và nạp vào Bronze mà không làm biến đổi cấu trúc hay nội dung. Dữ liệu bảng được tổ chức lưu trữ dưới dạng định dạng cột Apache Parquet phân vùng theo ngày thu thập `run_date`, trong khi các tệp Excel, CSV, JSONL được bảo tồn nguyên vẹn định dạng gốc. Tầng Bronze mang tính bất biến (Immutable), đóng vai trò bản sao lưu lịch sử cho phép tái tạo lại toàn bộ quy trình khi cần thay đổi thuật toán hoặc khắc phục sự cố.
-3. **Tầng Động cơ xử lý phân tán (Apache Spark Engine)**: PySpark đóng vai trò động cơ tính toán trung tâm chạy trên môi trường bộ nhớ phân tán. Spark nạp dữ liệu từ Bronze, thực thi các bước làm sạch, chuẩn hóa kiểu dữ liệu, thẩm định lược đồ và kiểm định chất lượng dữ liệu thông qua cổng Data Quality Gate.
+2. **Tầng Bronze (Raw Storage Zone)**: Đóng vai trò kho lưu trữ thô nguyên bản được triển khai trên khoang chứa `tcmart-bronze` của MinIO [13]. Dữ liệu từ các nguồn được trích xuất và nạp vào Bronze mà không làm biến đổi cấu trúc hay nội dung. Dữ liệu bảng được tổ chức lưu trữ dưới dạng định dạng cột Apache Parquet phân vùng theo ngày thu thập `run_date`, trong khi các tệp Excel, CSV, JSONL được bảo tồn nguyên vẹn định dạng gốc. Tầng Bronze mang tính bất biến (Immutable), đóng vai trò bản sao lưu lịch sử cho phép tái tạo lại toàn bộ quy trình khi cần thay đổi thuật toán hoặc khắc phục sự cố.
+3. **Tầng Động cơ xử lý phân tán (Apache Spark Engine)**: PySpark [3], [6] đóng vai trò động cơ tính toán trung tâm chạy trên môi trường bộ nhớ phân tán. Spark nạp dữ liệu từ Bronze, thực thi các bước làm sạch, chuẩn hóa kiểu dữ liệu, thẩm định lược đồ và kiểm định chất lượng dữ liệu thông qua cổng Data Quality Gate.
 4. **Vùng cách ly dữ liệu lỗi (Quarantine Zone)**: Tọa lạc tại khoang chứa `tcmart-quarantine` trên MinIO. Bất kỳ bản ghi nào vi phạm các quy tắc nghiệp vụ số học đều bị PySpark tách luồng và đẩy vào Quarantine Zone dưới dạng Parquet kèm siêu dữ liệu lỗi. Ứng dụng web Java Spring Boot cung cấp giao diện cho chuyên viên quản trị dữ liệu (Data Steward) xem xét, chỉnh sửa và phê duyệt có kiểm soát.
-5. **Tầng Silver (Cleaned & Conformed Zone)**: Dữ liệu đạt chuẩn sau khi vượt qua cổng DQ Gate được nạp vào khoang chứa `tcmart-silver` trên MinIO dưới định dạng bảng bảng mở Apache Iceberg. Tầng Silver xử lý khử trùng lặp bản ghi, quản trị lịch sử biến động cho các bảng chiều theo chuẩn SCD Type 2 và thực thi các giải thuật đối soát liên nguồn (Fintech reconciliation).
-6. **Tầng Gold (Serving & Analytical Zone)**: Được lưu trữ trên hệ quản trị cơ sở dữ liệu phân tích hướng cột ClickHouse. Dữ liệu từ Silver được mô hình hóa theo cấu trúc Galaxy Schema gồm 7 bảng chiều và 5 bảng sự kiện Fact. Dữ liệu được nạp vào ClickHouse thông qua cơ chế bảng tạm Staging và lệnh hoán đổi bảng nguyên tử `EXCHANGE TABLES`, đảm bảo tính sẵn sàng cao và không bao giờ làm gián đoạn các truy vấn đang chạy trên Apache Superset.
-7. **Tầng Điều phối luồng công việc (Apache Airflow)**: Giữ vai trò nhạc trưởng trung tâm, lập lịch định kỳ tự động hóa hàng ngày, quản lý các đồ thị có hướng không chu trình (DAG) và kiểm soát phụ thuộc giữa các tác vụ.
+5. **Tầng Silver (Cleaned & Conformed Zone)**: Dữ liệu đạt chuẩn sau khi vượt qua cổng DQ Gate được nạp vào khoang chứa `tcmart-silver` trên MinIO dưới định dạng bảng bảng mở Apache Iceberg [11]. Tầng Silver xử lý khử trùng lặp bản ghi, quản trị lịch sử biến động cho các bảng chiều theo chuẩn SCD Type 2 và thực thi các giải thuật đối soát liên nguồn (Fintech reconciliation).
+6. **Tầng Gold (Serving & Analytical Zone)**: Được lưu trữ trên hệ quản trị cơ sở dữ liệu phân tích hướng cột ClickHouse [7], [10]. Dữ liệu từ Silver được mô hình hóa theo cấu trúc Galaxy Schema gồm 7 bảng chiều và 5 bảng sự kiện Fact. Dữ liệu được nạp vào ClickHouse thông qua cơ chế bảng tạm Staging và lệnh hoán đổi bảng nguyên tử `EXCHANGE TABLES`, đảm bảo tính sẵn sàng cao và không bao giờ làm gián đoạn các truy vấn đang chạy trên Apache Superset.
+7. **Tầng Điều phối luồng công việc (Apache Airflow)**: Apache Airflow [12] giữ vai trò nhạc trưởng trung tâm, lập lịch định kỳ tự động hóa hàng ngày, quản lý các đồ thị có hướng không chu trình (DAG) và kiểm soát phụ thuộc giữa các tác vụ.
 
 ### 2.3.2. Thiết kế vùng cách ly dữ liệu lỗi (Quarantine Zone) & Vòng đời bản ghi
 
@@ -508,7 +508,7 @@ Do toàn bộ hệ thống được triển khai trên môi trường Docker Con
 
 ### 2.3.4. Thiết kế luồng xử lý dữ liệu và kịch bản tuần tự có khóa an toàn
 
-Nhằm ngăn chặn triệt để hiện tượng xung đột tài nguyên hoặc chạy đan xen nhiều phiên xử lý đồng thời làm nhân bản dữ liệu, quy trình nạp dữ liệu tăng trưởng hàng ngày được thiết kế với cơ chế khóa tiến trình lũy đẳng (Idempotent Pipeline Lock):
+Nhằm ngăn chặn triệt để hiện tượng xung đột tài nguyên hoặc chạy đan xen nhiều phiên xử lý đồng thời làm nhân bản dữ liệu, quy trình nạp dữ liệu tăng trưởng hàng ngày được thiết kế với cơ chế khóa tiến trình lũy đẳng (Idempotent Pipeline Lock) [2]:
 
 #### Hình 2.11: Sơ đồ tuần tự quy trình nạp dữ liệu tăng trưởng Idempotent có khóa an toàn
 
@@ -521,7 +521,7 @@ Phân tích sâu kịch bản thực thi tuần tự trong Hình 2.11:
 
 ## 2.4. Thiết kế mô hình dữ liệu tầng Gold
 
-Để đáp ứng các yêu cầu phân tích kinh doanh đa chiều, báo cáo tài chính và trực quan hóa bảng điều khiển với thời gian phản hồi ở mức mili-giây, tầng Gold của hệ thống TC MART Data Lakehouse được thiết kế dựa trên phương pháp luận mô hình hóa dữ liệu chiều của Ralph Kimball. 
+Để đáp ứng các yêu cầu phân tích kinh doanh đa chiều, báo cáo tài chính và trực quan hóa bảng điều khiển với thời gian phản hồi ở mức mili-giây, tầng Gold của hệ thống TC MART Data Lakehouse được thiết kế dựa trên phương pháp luận mô hình hóa dữ liệu chiều của Ralph Kimball [1]. 
 
 Trong các doanh nghiệp bán lẻ quy mô nhỏ với chỉ một quy trình tác nghiệp duy nhất, mô hình hình sao đơn giản (Star Schema) với một bảng sự kiện trung tâm có thể đáp ứng được nhu cầu. Tuy nhiên, đối với một chuỗi bán lẻ đa kênh hiện đại như TC MART, các biến cố nghiệp vụ diễn ra độc lập tại nhiều điểm chạm khác nhau: bán hàng tại quầy, thanh toán đa phương thức, kiểm kê và xuất nhập kho, bàn giao ca thu ngân, và tích lũy điểm thưởng thành viên. Nếu cố tình gộp toàn bộ các quy trình này vào một bảng sự kiện duy nhất, kho dữ liệu sẽ phải đối mặt với sự phân mảnh hạt dữ liệu (Grain Mismatch), sinh ra các giá trị rỗng (NULL) khổng lồ và làm sai lệch nghiêm trọng các phép tính tổng lũy kế. 
 
