@@ -472,18 +472,109 @@ classDiagram
 
 #### Hình 2.7: Cấu trúc dữ liệu các nguồn chứng từ kho vận, TMĐT và Fintech
 
-* **Chứng từ Phiếu nhập kho (Good Receipt Note - GRN)**: Lưu trữ dạng sổ bảng tính Excel gồm hai trang tính liên kết logic: *Tiêu đề phiếu nhập* và *Dòng chi tiết phiếu nhập*. Quy tắc cân đối bắt buộc:
-  $$\text{delivered\_qty} = \text{accepted\_qty} + \text{rejected\_qty}$$
-* **Nguồn sự kiện TMĐT (JSON Lines)**: Chứa mảng lồng nhau (`items`), yêu cầu tiến trình PySpark phải bóc tách (flatten) trước khi nạp vào Silver Zone.
-* **Sao kê Fintech**: Cung cấp mã giao dịch đối tác độc lập để kiểm toán dòng tiền số.
+Để phục vụ công tác xây dựng hồ dữ liệu bán lẻ tập trung, hệ thống TC MART Data Lakehouse thực hiện thu thập và chuẩn hóa 4 nguồn dữ liệu bán cấu trúc và phi quan hệ từ các đối tác, nhà cung cấp và phân hệ nghiệp vụ vệ tinh:
+
+1. **Hệ thống chứng từ Phiếu nhập kho (Goods Receipt Note - GRN - Tệp Excel .xlsx)**:
+   Mỗi đợt nhà cung cấp vận chuyển hàng hóa đến các tổng kho phân phối của chuỗi (như Tổng Kho Bình Dương, Kho Phân Phối Củ Chi), bộ phận thủ kho tiến hành nghiệm thu thực tế và kết xuất tệp sổ bảng tính Excel theo mẫu chuẩn `grn_supplier_YYYYMMDD_batchXX.xlsx`. Tệp bảng tính được thiết kế gồm hai trang tính (sheets) liên kết logic quan hệ 1 - N theo khóa tham chiếu `grn_number`:
+   * **Trang tính `GRN_HEADER`**: Quản lý thông tin chứng từ chung của chuyến xe giao hàng, bao gồm: mã phiếu nhập kho (`grn_number`), số đơn đặt hàng tham chiếu (`po_reference_number`), mã và tên nhà cung cấp (`supplier_id`, `supplier_name`), mã và tên tổng kho tiếp nhận (`destination_warehouse_id`, `warehouse_name`), ngày giao nhận (`delivery_date`), thông tin tài xế (`driver_name`), biển số phương tiện vận tải (`license_plate`) và họ tên thủ kho trực tiếp ký nhận (`receiving_staff`).
+   * **Trang tính `GRN_DETAILS`**: Quản lý chi tiết từng dòng mặt hàng giao nhận trong phiếu, bao gồm: mã phiếu (`grn_number`), số thứ tự dòng (`line_no`), mã SKU (`sku`), tên mặt hàng (`product_name`), số lượng đặt mua trên hợp đồng (`ordered_qty`), số lượng thực tế nhà xe giao đến cửa kho (`delivered_qty`), số lượng kiểm định đạt chuẩn nhập kho (`accepted_qty`), số lượng hàng hóa bị từ chối trả về (`rejected_qty`), đơn giá vốn nhập kho (`unit_cost`) và nguyên nhân từ chối nghiệm thu (`rejection_reason` như hàng móp méo, dập nát, hỏng mốc hoặc hết hạn sử dụng).
+   
+   Quy tắc cân đối số học bắt buộc được kiểm soát tại cửa kho:
+   $$\text{delivered\_qty} = \text{accepted\_qty} + \text{rejected\_qty}$$
+
+#### Bảng 2.5: Cấu trúc dữ liệu mẫu trang tính GRN_HEADER (Tệp Excel grn_supplier_20261018_batch01.xlsx)
+| grn_number | po_reference_number | supplier_id | supplier_name | destination_warehouse_id | warehouse_name | delivery_date | driver_name | license_plate | receiving_staff |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `GRN-20261018-0001` | `PO-20261018-0001` | 6 | Công ty TNHH Nông sản Sạch Đà Lạt Farm | 2 | Tổng Kho Phân Phối Miền Nam (Bình Dương) | 2026-10-18 | Nguyễn Văn Hùng | `32C-851.99` | Vũ Văn Cường (Thủ kho C) |
+| `GRN-20261018-0002` | `PO-20261018-0002` | 2 | Tập đoàn Masan Consumer | 2 | Tổng Kho Phân Phối Miền Nam (Bình Dương) | 2026-10-18 | Phạm Văn Bình | `58C-238.50` | Vũ Văn Cường (Thủ kho C) |
+
+#### Bảng 2.6: Cấu trúc dữ liệu mẫu trang tính GRN_DETAILS (Tệp Excel grn_supplier_20261018_batch01.xlsx)
+| grn_number | line_no | sku | product_name | ordered_qty | delivered_qty | accepted_qty | rejected_qty | unit_cost | rejection_reason |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `GRN-20261018-0001` | 1 | `SKU_PORK_01` | Thịt nạc vai heo CP khay 500g | 720 | 708 | 638 | 70 | 65,000 | HỎNG MỐC / HẾT HẠN |
+| `GRN-20261018-0001` | 2 | `SKU_EGG_01` | Trứng gà tươi Ba Huân vỉ 10 | 860 | 860 | 860 | 0 | 26,000 | *(Đạt chuẩn 100%)* |
+| `GRN-20261018-0001` | 3 | `SKU_BEEF_01` | Thịt ba chỉ bò Úc Pacow 500g | 835 | 825 | 825 | 0 | 310,000 | *(Đạt chuẩn 100%)* |
+
+2. **Biên bản kiểm kê kho định kỳ (Warehouse Inventory Audit - Tệp CSV)**:
+   Nhằm phục vụ công tác giám sát hao hụt và ngăn ngừa thất thoát tài sản, định kỳ hàng tuần/tháng, tổ kiểm kê độc lập tiến hành đếm kiểm thực tế tại các tổng kho và xuất tệp `warehouse_audit_YYYYMMDD.csv`. Dữ liệu ghi nhận chi tiết: mã biên bản (`audit_id`), mã kho (`warehouse_id`), ngày kiểm kê (`audit_date`), mã SKU (`sku`), tên sản phẩm (`product_name`), số lượng tồn sổ sách trên phần mềm (`system_qty`), số lượng kiểm đếm thực tế ngoài kệ (`physical_counted_qty`), độ lệch chênh lệch kiểm toán (`variance_qty`) và giải trình nguyên nhân (`variance_reason`).
+   Công thức xác định chênh lệch kiểm kê:
+   $$\text{variance\_qty} = \text{physical\_counted\_qty} - \text{system\_qty}$$
+
+#### Bảng 2.7: Cấu trúc dữ liệu mẫu biên bản kiểm kê kho định kỳ (Tệp warehouse_audit_20261018.csv)
+| audit_id | warehouse_id | audit_date | sku | product_name | system_qty | physical_counted_qty | variance_qty | variance_reason |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `AUD-20261018-0001` | 2 | 2026-10-18 | `SKU_YOGURT_01` | Sữa chua ăn Vinamilk lốc 4 hộp | 1,159 | 1,159 | 0 | KHỚP CHUẨN 100% |
+| `AUD-20261018-0002` | 2 | 2026-10-18 | `SKU_YOGURT_01` | Sữa chua ăn Vinamilk lốc 4 hộp | 785 | 775 | -10 | HAO HỤT TỰ NHIÊN |
+| `AUD-20261018-0003` | 3 | 2026-10-18 | `SKU_RICE_01` | Gạo Ông Cua ST25 túi 5kg | 505 | 505 | 0 | KHỚP CHUẨN 100% |
+
+3. **Tệp sao kê giao dịch cổng thanh toán Fintech (Fintech Settlement - Tệp CSV)**:
+   Để phục vụ đối soát chéo độc lập với giao dịch thu ngân tại quầy, định kỳ vào 02:00 sáng mỗi ngày, các đối tác ví điện tử và cổng thanh toán (VNPay, MoMo) gửi tệp sao kê điện tử `settlement_YYYYMMDD_vnpay.csv` / `settlement_YYYYMMDD_momo.csv` qua giao thức sFTP an toàn. Tệp chứa các trường dữ liệu kiểm toán tài chính gồm: mã giao dịch đối tác (`partner_transaction_id`), mã định danh đối tác (`partner_code`), mã đơn hàng POS tham chiếu (`pos_reference_id`), mã thiết bị thanh toán quầy (`terminal_id`), thời gian ghi nhận giao dịch tại cổng (`transaction_time`), số tiền khách thanh toán (`gross_amount`), tỷ lệ phí chiết khấu cổng thanh toán (`fee_rate`), số tiền phí hoa hồng đối tác thu (`fee_amount`), số tiền thực nhận chuyển về tài khoản TC MART (`net_amount`), trạng thái khớp lệnh thanh toán (`status`) và mã băm MD5 kiểm tra tính toàn vẹn chứng từ (`checksum`).
+   Công thức quyết toán dòng tiền:
+   $$\text{net\_amount} = \text{gross\_amount} - \text{fee\_amount} = \text{gross\_amount} \times (1 - \text{fee\_rate})$$
+
+#### Bảng 2.8: Cấu trúc dữ liệu mẫu sao kê giao dịch cổng thanh toán Fintech (Tệp settlement_20261018_vnpay.csv)
+| partner_transaction_id | partner_code | pos_reference_id | terminal_id | transaction_time | gross_amount | fee_rate | fee_amount | net_amount | status |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `VNP20261018001025` | VNPAY | `TXN-1025` | `TERM_POS_005_02` | 2026-10-18 16:35:30 | 950,000 | 0.0110 | 10,450 | 939,550 | SUCCESS |
+| `VNP20261018001018` | VNPAY | `TXN-1018` | `TERM_POS_003_02` | 2026-10-18 11:28:58 | 950,000 | 0.0110 | 10,450 | 939,550 | SUCCESS |
+| `VNP20261018001004` | VNPAY | `TXN-1004` | `TERM_POS_009_02` | 2026-10-18 18:37:26 | 1,390,000 | 0.0110 | 15,290 | 1,374,710 | SUCCESS |
+
+4. **Nguồn sự kiện thương mại điện tử TMĐT (E-commerce Events - Tệp JSON Lines)**:
+   Hệ thống ứng dụng di động TC MART App và Website bán hàng trực tuyến đẩy các luồng sự kiện hành vi và đơn hàng online theo định dạng bán cấu trúc JSON Lines (`app_events_YYYYMMDD_batch01.jsonl`). Mỗi dòng là một đối tượng JSON độc lập, trong đó các sự kiện `ORDER_PLACED` chứa mảng lồng nhau phức tạp (`items`) yêu cầu đường ống PySpark phải bóc tách (flatten) trước khi nạp vào Silver Zone. Bản ghi mẫu tiêu biểu:
+```json
+{
+  "event_id": "EVT_20261018_0000001",
+  "user_id": "USR_00101",
+  "customer_phone": "0910000101",
+  "event_type": "ORDER_PLACED",
+  "event_timestamp": "2026-10-18T17:23:51Z",
+  "channel": "MOBILE_APP",
+  "device_info": {"os": "Android", "device_model": "Samsung Galaxy S24 Ultra"},
+  "order_payload": {
+    "online_order_code": "ONL-20261018-00001",
+    "delivery_address": "Số 53 Đường Hồng Bàng, Hải Phòng",
+    "payment_method": "COD_CASH_ON_DELIVERY",
+    "total_amount": 1381000.0,
+    "items": [
+      {"line_no": 1, "sku": "SKU_EGG_01", "product_name": "Trứng gà tươi Ba Huân vỉ 10", "quantity": 3, "unit_price": 32000.0},
+      {"line_no": 2, "sku": "SKU_BEEF_01", "product_name": "Thịt ba chỉ bò Úc Pacow 500g", "quantity": 2, "unit_price": 380000.0}
+    ]
+  }
+}
+```
 
 ---
 
 ### 2.2.3. Đặc tả 4 bài toán nghiệp vụ trọng tâm
-1. **Hạch toán thanh toán đa phương thức chia tách (Split-tender)**: Phân rã một hóa đơn thành hai chiều phân tích: đo lường doanh thu thuần theo dòng sản phẩm (`OrderDetail`) và phân bổ chính xác nguồn tiền thu được theo từng kênh tài chính (`OrderPayment`).
-2. **Kiểm toán chênh lệch két tiền mặt và gian lận tỷ giá**: Đối chiếu số tiền kiểm đếm thực tế của thu ngân khi đóng ca với số tiền hệ thống tính toán, đồng thời so sánh tỷ giá thu ngân áp dụng với tỷ giá ngân hàng công bố; gắn cờ gian lận nếu mức sai lệch vượt quá ngưỡng dung sai cho phép ($> 2\%$).
-3. **Quản trị tồn kho, hao hụt và chỉ số SLA nhà cung cấp**: Đo lường tỷ lệ hoàn thành đơn hàng, tỷ lệ nghiệm thu đạt chuẩn và tỷ lệ từ chối hàng lỗi của từng nhà cung cấp; theo dõi giá trị hao hụt hàng hóa qua các kỳ kiểm kê định kỳ.
-4. **Đối soát chênh lệch dòng tiền giữa POS và cổng thanh toán**: Tự động phát hiện các đơn hàng treo (khách bị trừ tiền nhưng POS không in hóa đơn), đơn hàng xuất khống (thu ngân hoàn tất trên POS nhưng tiền chưa vào tài khoản đối tác) hoặc sai lệch giá trị thanh toán.
+
+1. **Hạch toán thanh toán đa phương thức chia tách (Split-tender)**:
+   Phân rã một hóa đơn thành hai chiều phân tích: đo lường doanh thu thuần theo dòng sản phẩm (`OrderDetail`) và phân bổ chính xác nguồn tiền thu được theo từng kênh tài chính (`OrderPayment`). Trong thực tế bán lẻ tại TC MART, một đơn hàng giá trị cao có thể được khách hàng thanh toán kết hợp giữa Voucher giảm giá, tiền mặt và quét mã QR VNPay. Hệ thống xử lý dữ liệu phải bảo toàn tính cân đối tổng giá trị giữa hai chiều phân tích này.
+
+2. **Kiểm toán chênh lệch két tiền mặt và gian lận tỷ giá**:
+   * **Kiểm toán chênh lệch két thu ngân cuối ca (Cashier Shift Variance Audit)**: Vào cuối mỗi ca làm việc hoặc cuối ngày bán hàng, nhân viên thu ngân tại từng quầy (`register_code`) của siêu thị phải kiểm đếm tiền mặt thực tế tồn trong két (`closing_cash`). Hệ thống POS tính toán số tiền mặt kỳ vọng trên lý thuyết (`expected_cash`) dựa trên tiền đầu ca (`opening_cash`) cộng tổng thu tiền mặt và trừ tổng tiền hoàn lại trong ca:
+     $$\text{expected\_cash} = \text{opening\_cash} + \sum \text{Cash\_In} - \sum \text{Cash\_Refund}$$
+     Chênh lệch kiểm toán két tiền mặt được tính theo công thức:
+     $$\text{cash\_difference} = \text{closing\_cash} - \text{expected\_cash}$$
+     Khi $\text{cash\_difference} = 0$, két tiền hoàn toàn cân đối. Khi $\text{cash\_difference} < 0$, phát sinh thất thoát tiền mặt tại quầy cần quy trách nhiệm vật chất. Khi $\text{cash\_difference} > 0$, phát sinh thừa tiền mặt (thu nhầm hoặc quên thối tiền thừa cho khách). Dữ liệu này được kết xuất ra tệp Excel `POS_Shift_EndOfDay_Export.xlsx` và nạp vào hồ dữ liệu để giám sát gian lận.
+
+#### Bảng 2.9: Cấu trúc dữ liệu mẫu kết xuất bàn giao ca thu ngân cuối ngày (Tệp Excel POS_Shift_EndOfDay_Export.xlsx)
+| shift_date | store_code | register_code | cashier_name | opening_cash | closing_cash | expected_cash | cash_difference | status |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `2026-09-10` | `ST-HCM-01` | `REG-01` | Trần Thị C | 1,000,000 | 15,500,000 | 15,500,000 | 0 | CLOSED |
+| `2026-09-10` | `ST-HCM-01` | `REG-02` | Lê Văn D | 1,000,000 | 12,300,000 | 12,350,000 | -50,000 | CLOSED |
+| `2026-09-10` | `ST-HN-02` | `REG-01` | Hoàng Minh T | 1,000,000 | 18,200,000 | 18,150,000 | +50,000 | CLOSED |
+
+   * **Giám sát gian lận tỷ giá quy đổi ngoại tệ**: Đối với các giao dịch thanh toán bằng ngoại tệ (USD, EUR) tại các chi nhánh trung tâm thương mại phục vụ khách quốc tế, hệ thống so sánh tỷ giá thu ngân áp dụng tại quầy với tỷ giá ngân hàng trung ương công bố qua REST API trong ngày. Nếu tỷ giá áp dụng lệch quá ngưỡng dung sai cho phép ($> 2\%$), giao dịch bị gắn cờ cảnh báo `ERR_FX_ANOMALY` để kiểm toán nội bộ điều tra thao túng tỷ giá nhằm chiếm đoạt chênh lệch.
+
+3. **Quản trị tồn kho, hao hụt và chỉ số SLA nhà cung cấp**:
+   Đo lường tỷ lệ hoàn thành đơn đặt hàng, tỷ lệ nghiệm thu đạt chuẩn và tỷ lệ từ chối hàng lỗi của từng nhà cung cấp thông qua dữ liệu GRN; đồng thời theo dõi giá trị và số lượng hao hụt hàng hóa qua các kỳ kiểm kê định kỳ để đánh giá năng lực bảo quản và độ tin cậy của chuỗi cung ứng.
+
+4. **Đối soát chênh lệch dòng tiền giữa POS và cổng thanh toán Fintech**:
+   Thực hiện thuật toán đối soát tự động Full Outer Join giữa dữ liệu thanh toán ví điện tử tại quầy POS và dữ liệu sao kê đối tác Fintech đẩy về, nhằm phân loại 4 nhóm trạng thái:
+   * **Khớp chuẩn (`RECON_MATCHED`)**: Trùng mã tham chiếu và số tiền thanh toán khớp 100%.
+   * **Giao dịch treo phía Fintech (`ERR_UNMATCHED_FINTECH`)**: Ví đối tác đã trừ tiền khách hàng nhưng POS gặp sự cố mạng không in được hóa đơn.
+   * **Giao dịch xuất khống phía POS (`ERR_UNMATCHED_POS`)**: Hóa đơn POS ghi nhận hoàn tất thanh toán ví điện tử nhưng sao kê đối tác không có tiền chuyển về tài khoản.
+   * **Lệch giá trị thanh toán (`ERR_AMOUNT_MISMATCH`)**: Có bản ghi ở cả hai hệ thống nhưng số tiền thực trả bị sai lệch.
 
 ---
 
@@ -547,7 +638,7 @@ flowchart TD
 #### a) Danh mục quy tắc kiểm soát chất lượng dữ liệu
 Khi dữ liệu được trích xuất từ Bronze, bộ lọc PySpark áp dụng bộ quy tắc Soda Core. Các bản ghi vi phạm được bóc tách kèm siêu dữ liệu và đưa vào vùng cách ly:
 
-#### Bảng 2.5: Danh mục mã lỗi và chính sách xử lý tại vùng cách ly Quarantine Zone
+#### Bảng 2.10: Danh mục mã lỗi và chính sách xử lý tại vùng cách ly Quarantine Zone
 | Mã lỗi chuẩn | Tên lỗi nghiệp vụ | Mô tả nguyên nhân vi phạm | Chính sách phân luồng và xử lý |
 | :--- | :--- | :--- | :--- |
 | `ERR_SCHEMA_INVALID` | Vi phạm lược đồ | Bản ghi thiếu các cột bắt buộc hoặc sai kiểu dữ liệu | Đẩy vào cách ly, kiểm tra tệp nguồn |
@@ -581,7 +672,7 @@ stateDiagram-v2
 
 ### 2.3.3. Bảng phân bổ hạn mức tài nguyên bộ nhớ cho máy trạm 16GB RAM
 
-#### Bảng 2.6: Bảng phân bổ hạn mức tài nguyên bộ nhớ Docker Containers
+#### Bảng 2.11: Bảng phân bổ hạn mức tài nguyên bộ nhớ Docker Containers
 | Tên dịch vụ Docker | Vai trò chức năng trong kiến trúc | Hạn mức RAM tối đa (`mem_limit`) | Mức RAM cam kết (`mem_reservation`) | Ghi chú vận hành và tối ưu hóa |
 | :--- | :--- | :--- | :--- | :--- |
 | `mssql-source` | Cơ sở dữ liệu nguồn bán lẻ POS (16 bảng) | 1.5 GB | 1.0 GB | Cấu hình giới hạn bộ nhớ đệm Buffer Pool |
@@ -753,7 +844,7 @@ erDiagram
 
 ### 2.4.1. Đặc tả 7 bảng chiều (Dimensions) hỗ trợ SCD Type 2
 
-#### Bảng 2.7: Đặc tả chi tiết 7 bảng chiều trong mô hình dữ liệu đa chiều
+#### Bảng 2.12: Đặc tả chi tiết 7 bảng chiều trong mô hình dữ liệu đa chiều
 | Tên bảng chiều | Khóa thay thế | Khóa nghiệp vụ | Các thuộc tính mô tả chính | Cơ chế quản trị lịch sử |
 | :--- | :--- | :--- | :--- | :--- |
 | `DIM_DATE` | `date_key` | `date_actual` | Ngày, tháng, năm, quý, thứ, cờ cuối tuần, cờ ngày lễ | Chiều tĩnh (Static Dim), tạo lập sẵn |
@@ -766,7 +857,22 @@ erDiagram
 
 ---
 
-### 2.4.2. Bảng phân tích hợp nhất chân dung khách hàng đa kênh (Customer 360)
+### 2.4.2. Đặc tả 5 bảng sự kiện (Fact Tables) tầng Gold
+
+Tầng Gold ClickHouse tổ chức 5 bảng sự kiện tương ứng với 5 quy trình nghiệp vụ trọng tâm, được tối ưu hóa cho động cơ MergeTree với khóa sắp xếp (ORDER BY) và phân vùng thời gian (PARTITION BY):
+
+#### Bảng 2.13: Đặc tả chi tiết 5 bảng sự kiện (Fact Tables) tầng Gold
+| Tên bảng sự kiện | Hạt dữ liệu (Grain) | Các khóa ngoại tham chiếu (Foreign Keys) | Các chỉ số đo lường chính (Metrics) | Cơ chế phân vùng & Tối ưu hóa |
+| :--- | :--- | :--- | :--- | :--- |
+| `FACT_SALES` | 1 dòng chi tiết sản phẩm trên hóa đơn | `date_key`, `store_sk`, `product_sk`, `customer_sk`, `employee_sk`, `voucher_sk` | `quantity`, `unit_price`, `discount_amount`, `line_total`, `gross_margin` | Phân vùng theo tháng `toYYYYMM(order_date)`, sắp xếp `(store_sk, product_sk, date_key)` |
+| `FACT_ORDER_PAYMENT` | 1 lượt giao dịch thanh toán của đơn hàng | `date_key`, `store_sk`, `customer_sk`, `payment_method_sk` | `payment_amount`, `fee_amount`, `net_received`, `settlement_variance` | Phân vùng theo tháng `toYYYYMM(payment_date)`, sắp xếp `(store_sk, payment_method_sk, date_key)` |
+| `FACT_CASHIER_SHIFT` | 1 ca làm việc của nhân viên thu ngân | `date_key`, `store_sk`, `employee_sk` | `opening_cash`, `closing_cash_actual`, `expected_cash`, `cash_difference`, `refund_amount` | Phân vùng theo tháng `toYYYYMM(shift_date)`, sắp xếp `(store_sk, employee_sk, date_key)` |
+| `FACT_INVENTORY_SNAPSHOT` | 1 mặt hàng tại 1 kho / chi nhánh cuối ngày | `date_key`, `store_sk`, `product_sk` | `quantity_on_hand`, `reorder_point`, `receipt_qty`, `shrinkage_qty`, `audit_variance` | Phân vùng theo tháng `toYYYYMM(snapshot_date)`, sắp xếp `(store_sk, product_sk, date_key)` |
+| `FACT_DAILY_RECONCILIATION` | 1 giao dịch đối soát POS vs Fintech | `date_key`, `store_sk`, `payment_method_sk` | `pos_gross_amount`, `gateway_gross_amount`, `gateway_fee`, `recon_variance` | Phân vùng theo tháng `toYYYYMM(recon_date)`, sắp xếp `(payment_method_sk, date_key)` |
+
+---
+
+### 2.4.3. Bảng phân tích hợp nhất chân dung khách hàng đa kênh (Customer 360)
 
 ```mermaid
 flowchart LR
