@@ -7,7 +7,7 @@
 ### 2.1.1. Khảo sát hiện trạng và xác định bài toán
 
 #### a) Hiện trạng vận hành dữ liệu bán lẻ
-Tại chuỗi siêu thị TC MART, dữ liệu tác nghiệp phát sinh từ nhiều kênh độc lập: hệ thống máy bán hàng POS tại điểm bán, chứng từ kho vận tiếp nhận hàng hóa từ nhà cung cấp, ứng dụng thương mại điện tử trực tuyến, sao kê từ các cổng thanh toán số (VNPay, MoMo) và tỷ giá ngoại tệ ngân hàng. Khảo sát thực tế chỉ ra bốn nút thắt kỹ thuật lớn:
+Tại chuỗi siêu thị TC MART, dữ liệu tác nghiệp phát sinh liên tục từ nhiều kênh phân tán: hệ thống máy bán hàng POS tại điểm bán, chứng từ giao nhận kho vận, ứng dụng thương mại điện tử, tệp sao kê từ các cổng thanh toán số (VNPay, MoMo) và tỷ giá ngoại tệ ngân hàng. Khảo sát thực tế chỉ ra bốn nút thắt kỹ thuật lớn:
 * **Dữ liệu phân mảnh (Data Silos)**: Các nguồn dữ liệu được lưu trữ trên các nền tảng công nghệ dị thể (RDBMS, tệp bảng tính Excel/CSV, tệp sự kiện JSON Lines bán cấu trúc), thiếu cơ chế đồng bộ và tích hợp tập trung, gây cản trở công tác phân tích hợp nhất.
 * **Thất thoát dòng tiền và khó khăn trong kiểm toán ca thu ngân**: Hoạt động bán lẻ chấp nhận đồng thời nhiều phương thức thanh toán (tiền mặt, chuyển khoản, ví điện tử, ngoại tệ). Việc kiểm đếm thủ công cuối ca thường xuyên phát sinh chênh lệch tiền mặt (Cash Variance) giữa sổ sách và tiền thực tế mà không có công cụ tự động đối soát nguyên nhân.
 * **Đơn hàng treo và sai lệch đối soát cổng thanh toán**: Sự cố gián đoạn đường truyền giữa máy POS và cổng thanh toán đối tác dẫn đến hiện tượng khách hàng đã bị trừ tiền trên ví nhưng máy POS chưa in hóa đơn, hoặc ngược lại quầy thu ngân ghi nhận thành công nhưng tiền chưa về tài khoản doanh nghiệp.
@@ -28,36 +28,28 @@ Hệ thống phục vụ bốn vai trò người dùng (Actors) cùng một tác
 1. **Kỹ sư dữ liệu (Data Engineer)**: Chịu trách nhiệm thiết lập hạ tầng, cấu hình tham số cụm tính toán Spark, định nghĩa lịch trình và cơ chế khóa tiến trình (`pipeline_lock`) trên Apache Airflow, giám sát tài nguyên Docker container và triển khai các tệp DDL tại tầng Gold (ClickHouse).
 2. **Chuyên viên quản trị dữ liệu (Data Steward)**: Trực tiếp tương tác với cổng web Java Spring Boot, theo dõi các bản ghi vi phạm chất lượng dữ liệu tại vùng Quarantine, thực hiện rà soát căn cứ, chỉnh sửa thông tin, phê duyệt cho phép bỏ qua rule cảnh báo (`Ignore Rule`) hoặc đánh dấu hủy bỏ bản ghi rác.
 3. **Quản lý cửa hàng và Kế toán kiểm toán (Store Manager / Auditor)**: Theo dõi báo cáo kiểm toán chênh lệch tiền mặt ca thu ngân (Cash Variance), đối soát công nợ nhà cung cấp theo chỉ số SLA giao hàng tại kho, và kiểm tra các giao dịch bất thường về tỷ giá quy đổi ngoại tệ.
-4. **Nhà phân tích kinh doanh và Ban lãnh đạo (Business Analyst / Executive)**: Khai thác các bảng thông tin phân tích trực quan (Dashboards) trên Apache Superset, theo dõi các chỉ số KPI: doanh thu trên mỗi mét vuông sàn bán lẻ ($/m^2$), tốc độ luân chuyển hàng tồn kho, tỷ lệ hao hụt và phân khúc chân dung khách hàng 360 độ.
+4. **Nhà phân tích kinh doanh và Ban lãnh đạo (Business Analyst / Executive)**: Khai thác các bảng thông tin phân tích trực quan (Dashboards) trên Apache Superset, theo dõi các chỉ số KPI: doanh thu trên mỗi mét vuông sàn bán lẻ, tốc độ luân chuyển hàng tồn kho, tỷ lệ hao hụt và phân khúc chân dung khách hàng 360 độ.
 5. **Tác nhân tự động hóa (System Orchestrator - Apache Airflow & Soda Core)**: Tác nhân nền tảng tự động kích hoạt các đường ống dữ liệu, trích xuất dữ liệu thô, thực thi bộ kiểm tra chất lượng dữ liệu và kích hoạt cơ chế Staging Table Swap sang ClickHouse.
 
+```mermaid
+flowchart TD
+    subgraph SecurityFramework ["MÔ HÌNH PHÂN QUYỀN 4 TẦNG (RBAC & DATA SCOPE)"]
+        L1["Tầng 1: Xác thực Danh tính (Authentication)\nKiểm tra mã định danh và phiên làm việc hợp lệ"]
+        L2["Tầng 2: Phân định Phạm vi Dữ liệu (Data Scope)\nKiểm tra quyền truy cập theo chi nhánh hoặc phân hệ"]
+        L3["Tầng 3: Kiểm soát Vai trò Chức năng (Role Privileges)\nRBAC: Data Engineer, Data Steward, Auditor, Analyst"]
+        L4["Tầng 4: Ràng buộc Trạng thái Dữ liệu (State Integrity)\nChỉ cho phép sửa/duyệt khi bản ghi ở trạng thái PENDING"]
+        
+        L1 --> L2 --> L3 --> L4
+    end
 ```
-       ┌────────────────────────────────────────────────────────┐
-       │ Tầng 1: Xác thực danh tính (Authentication)           │
-       │ Kiểm tra phiên đăng nhập và định danh tài khoản hợp lệ│
-       └──────────────────────────┬─────────────────────────────┘
-                                  ▼
-       ┌────────────────────────────────────────────────────────┐
-       │ Tầng 2: Phân định phạm vi dữ liệu (Data Scope)         │
-       │ Kiểm tra quyền truy cập theo chi nhánh hoặc phân hệ    │
-       └──────────────────────────┬─────────────────────────────┘
-                                  ▼
-       ┌────────────────────────────────────────────────────────┐
-       │ Tầng 3: Kiểm soát vai trò chức năng (Role Privilege)   │
-       │ RBAC: Data Engineer, Data Steward, Auditor, Analyst    │
-       └──────────────────────────┬─────────────────────────────┘
-                                  ▼
-       ┌────────────────────────────────────────────────────────┐
-       │ Tầng 4: Ràng buộc trạng thái dữ liệu (State Integrity) │
-       │ Chỉ cho phép sửa đổi khi trạng thái bản ghi là PENDING │
-       └────────────────────────────────────────────────────────┘
-```
+
+#### Hình 2.1: Sơ đồ kiểm soát phân quyền hệ thống 4 tầng
 
 ---
 
 ### 2.1.3. Sơ đồ phân cấp chức năng (BFD - Business Function Diagram)
 
-Hệ thống TC MART Data Lakehouse được phân rã thành năm khối chức năng nghiệp vụ trọng tâm:
+Toàn bộ hệ thống TC MART Data Lakehouse được phân rã thành năm khối chức năng nghiệp vụ trọng tâm:
 
 ```mermaid
 graph TD
@@ -104,13 +96,13 @@ graph TD
     F5 --> F54["5.4 Bộ sinh kịch bản demo 7 ngày liên tục"]
 ```
 
-#### Hình 2.1: Sơ đồ phân cấp chức năng (BFD) của hệ thống TC MART Data Lakehouse
+#### Hình 2.2: Sơ đồ phân cấp chức năng (BFD) của hệ thống TC MART Data Lakehouse
 
 ---
 
-### 2.1.4. Sơ đồ Use Case tổng quát
+### 2.1.4. Sơ đồ Use Case tổng quát và các sơ đồ phân hệ chi tiết
 
-Mô hình Use Case tổng quát thể hiện sự tương tác giữa các nhóm tác nhân với các phân hệ chính của hệ thống:
+#### a) Sơ đồ Use Case tổng quát
 
 ```mermaid
 flowchart LR
@@ -122,28 +114,106 @@ flowchart LR
         SYS((Airflow Scheduler))
     end
 
-    subgraph UseCases ["Các Nhóm Chức Năng Cốt Lõi"]
-        UC1(["Cấu hình & Giám sát Pipelines"])
-        UC2(["Kích hoạt luồng chạy tăng trưởng hàng ngày"])
-        UC3(["Tra cứu & Duyệt bản ghi cách ly lỗi"])
-        UC4(["Gán nhãn bỏ qua rule vi phạm (Ignore Rule)"])
-        UC5(["Kiểm toán lệch két tiền mặt & chênh lệch FX"])
-        UC6(["Đối soát công nợ & SLA nhà cung cấp kho"])
-        UC7(["Phân tích doanh thu / m2 sàn & hiệu suất"])
-        UC8(["Truy vấn hợp nhất hành vi Customer 360"])
+    subgraph CoreUC ["Hệ Thống Chức Năng Cốt Lõi"]
+        UC_PIPE(["Quản lý & Giám sát Pipelines"])
+        UC_RUN(["Kích hoạt luồng chạy tăng trưởng hàng ngày"])
+        UC_DQ(["Tra cứu & Xử lý bản ghi cách ly lỗi"])
+        UC_IGNORE(["Phê duyệt & Gán cờ bỏ qua rule vi phạm"])
+        UC_CASH(["Kiểm toán lệch két tiền mặt ca thu ngân"])
+        UC_RECON(["Đối soát chéo liên nguồn POS và Fintech"])
+        UC_SLA(["Đánh giá chỉ số SLA kho vận nhà cung cấp"])
+        UC_BI(["Khai thác Dashboard chỉ số kinh doanh"])
+        UC_C360(["Truy vấn hợp nhất chân dung Customer 360"])
     end
 
-    DE --> UC1
-    SYS --> UC2
-    DS --> UC3
-    DS --> UC4
-    AUD --> UC5
-    AUD --> UC6
-    BA --> UC7
-    BA --> UC8
+    DE --> UC_PIPE
+    SYS --> UC_RUN
+    DS --> UC_DQ
+    DS --> UC_IGNORE
+    AUD --> UC_CASH
+    AUD --> UC_RECON
+    AUD --> UC_SLA
+    BA --> UC_BI
+    BA --> UC_C360
 ```
 
-#### Hình 2.2: Sơ đồ Use Case tổng quát của hệ thống
+#### Hình 2.3: Sơ đồ Use Case tổng quát của hệ thống
+
+---
+
+#### b) Sơ đồ Use Case chi tiết: Phân hệ Ingestion & Vận hành dữ liệu
+
+```mermaid
+flowchart LR
+    subgraph IngestionActors ["Tác nhân"]
+        SYS((Airflow Scheduler))
+        DE((Data Engineer))
+    end
+
+    subgraph IngestionUC ["Use Cases Phân Hệ Ingestion"]
+        UC101(["Trích xuất SQL Server POS (16 bảng)"])
+        UC102(["Thu thập chứng từ GRN kho vận"])
+        UC103(["Ingest sự kiện TMĐT JSONL"])
+        UC104(["Kéo sao kê đối soát Fintech"])
+        UC105(["Gọi REST API tỷ giá ngoại tệ"])
+        UC106(["Kiểm tra Checksum tệp nguồn"])
+        UC107(["Ghi nhận Raw Parquet vào MinIO"])
+        
+        UC101 -.->|<<include>>| UC107
+        UC102 -.->|<<include>>| UC106
+        UC102 -.->|<<include>>| UC107
+        UC103 -.->|<<include>>| UC107
+        UC104 -.->|<<include>>| UC107
+        UC105 -.->|<<include>>| UC107
+    end
+
+    SYS --> UC101
+    SYS --> UC102
+    SYS --> UC103
+    SYS --> UC104
+    SYS --> UC105
+    DE --> UC106
+```
+
+#### Hình 2.4: Sơ đồ Use Case chi tiết: Phân hệ Ingestion & Vận hành dữ liệu
+
+---
+
+#### c) Sơ đồ Use Case chi tiết: Phân hệ Quản trị chất lượng & Cách ly lỗi (Data Steward)
+
+```mermaid
+flowchart LR
+    subgraph StewardActors ["Tác nhân"]
+        DS((Data Steward))
+        SPARK((PySpark DQ Engine))
+    end
+
+    subgraph StewardUC ["Use Cases Phân Hệ Data Quality & Quarantine"]
+        UC201(["Quét quy tắc Soda Core"])
+        UC202(["Bóc tách bản ghi vi phạm sang Quarantine"])
+        UC203(["Tra cứu & lọc bản ghi theo mã lỗi"])
+        UC204(["Chỉnh sửa dữ liệu trực tiếp trên UI"])
+        UC205(["Phê duyệt & Gán nhãn Ignore Rule"])
+        UC206(["Từ chối & Đánh dấu bản ghi rác"])
+        UC207(["Tự động chuyển OUTDATED khi nguồn có bản ghi mới"])
+        UC208(["Tự động chuyển EXPIRED sau 30 ngày"])
+        UC209(["Đẩy lại bản ghi vào hàng đợi nạp lại"])
+
+        UC204 -.->|<<include>>| UC205
+        UC205 -.->|<<include>>| UC209
+    end
+
+    SPARK --> UC201
+    UC201 -.->|<<extend>>| UC202
+    SPARK --> UC207
+    SPARK --> UC208
+    DS --> UC203
+    DS --> UC204
+    DS --> UC205
+    DS --> UC206
+```
+
+#### Hình 2.5: Sơ đồ Use Case chi tiết: Phân hệ Quản trị chất lượng & Cách ly lỗi
 
 ---
 
@@ -225,26 +295,123 @@ Cơ sở dữ liệu bán lẻ tại điểm bán Microsoft SQL Server quản l�
 
 ```mermaid
 erDiagram
-    STORE ||--o{ EMPLOYEES : "trực thuộc"
-    STORE ||--o{ CASHIER_SHIFT : "tổ chức ca"
-    STORE ||--o{ INVENTORY : "lưu trữ"
-    EMPLOYEES ||--o{ CASHIER_SHIFT : "trực ca"
-    EMPLOYEES ||--o{ ORDERS : "lập đơn"
-    CUSTOMERS ||--o{ ORDERS : "mua hàng"
-    CUSTOMERS ||--o{ LOYALTY_POINT_HISTORY : "tích điểm"
-    ORDERS ||--o{ ORDER_DETAIL : "chứa dòng hàng"
-    ORDERS ||--o{ ORDER_PAYMENT : "thanh toán"
-    CATEGORY ||--o{ PRODUCT : "phân loại"
-    SUPPLIER ||--o{ PRODUCT : "cung ứng"
-    PRODUCT ||--o{ PRODUCT_BARCODE : "mã vạch"
-    PRODUCT ||--o{ PRICE_BOOK : "niêm yết giá"
-    PRODUCT ||--o{ INVENTORY : "tồn quầy"
-    PRODUCT ||--o{ ORDER_DETAIL : "bán lẻ"
-    PAYMENT_METHOD ||--o{ ORDER_PAYMENT : "phương thức"
-    VOUCHER ||--o{ ORDERS : "khuyến mại"
+    STORE ||--o{ EMPLOYEES : "thuoc_ve"
+    STORE ||--o{ CASHIER_SHIFT : "to_chuc_ca"
+    STORE ||--o{ INVENTORY : "chua_hang"
+    EMPLOYEES ||--o{ CASHIER_SHIFT : "truc_ca"
+    EMPLOYEES ||--o{ ORDERS : "lap_hoa_don"
+    CUSTOMERS ||--o{ ORDERS : "mua_hang"
+    CUSTOMERS ||--o{ LOYALTY_POINT_HISTORY : "tich_diem"
+    ORDERS ||--o{ ORDER_DETAIL : "chua_dong_hang"
+    ORDERS ||--o{ ORDER_PAYMENT : "thanh_toan"
+    CATEGORY ||--o{ PRODUCT : "phan_loai"
+    SUPPLIER ||--o{ PRODUCT : "cung_ung"
+    PRODUCT ||--o{ PRODUCT_BARCODE : "co_ma_vach"
+    PRODUCT ||--o{ PRICE_BOOK : "niem_yet_gia"
+    PRODUCT ||--o{ INVENTORY : "ton_kho"
+    PRODUCT ||--o{ ORDER_DETAIL : "ban_ra"
+    PAYMENT_METHOD ||--o{ ORDER_PAYMENT : "ap_dung"
+    VOUCHER ||--o{ ORDERS : "giam_gia"
+
+    STORE {
+        int store_id PK
+        string store_code
+        string store_name
+        decimal floor_area_sqm
+        string region
+    }
+    EMPLOYEES {
+        int employee_id PK
+        int store_id FK
+        string employee_name
+        string role_title
+    }
+    CASHIER_SHIFT {
+        int shift_id PK
+        int employee_id FK
+        int store_id FK
+        decimal cash_opening
+        decimal cash_closing_actual
+    }
+    CUSTOMERS {
+        int customer_id PK
+        string customer_code
+        string phone_number
+        string loyalty_tier
+    }
+    ORDERS {
+        int order_id PK
+        int customer_id FK
+        int store_id FK
+        int employee_id FK
+        datetime order_date
+        decimal total_amount
+    }
+    ORDER_DETAIL {
+        int order_detail_id PK
+        int order_id FK
+        int product_id FK
+        int quantity
+        decimal unit_price
+        decimal discount_amount
+    }
+    ORDER_PAYMENT {
+        int payment_id PK
+        int order_id FK
+        int payment_method_id FK
+        decimal payment_amount
+        string currency_code
+    }
+    PRODUCT {
+        int product_id PK
+        int category_id FK
+        int supplier_id FK
+        string product_code
+        string product_name
+    }
+    PRODUCT_BARCODE {
+        int barcode_id PK
+        int product_id FK
+        string barcode
+        boolean is_primary
+    }
+    PRICE_BOOK {
+        int price_id PK
+        int product_id FK
+        int store_id FK
+        decimal retail_price
+    }
+    INVENTORY {
+        int inventory_id PK
+        int product_id FK
+        int store_id FK
+        int quantity_on_hand
+    }
+    CATEGORY {
+        int category_id PK
+        string category_name
+    }
+    SUPPLIER {
+        int supplier_id PK
+        string supplier_name
+    }
+    PAYMENT_METHOD {
+        int payment_method_id PK
+        string method_name
+    }
+    VOUCHER {
+        int voucher_id PK
+        string voucher_code
+        decimal discount_value
+    }
+    LOYALTY_POINT_HISTORY {
+        int point_id PK
+        int customer_id FK
+        int points_changed
+    }
 ```
 
-#### Hình 2.3: Sơ đồ quan hệ thực thể (ERD) 16 bảng nguồn cơ sở dữ liệu bán lẻ POS
+#### Hình 2.6: Sơ đồ quan hệ thực thể (ERD) 16 bảng nguồn cơ sở dữ liệu bán lẻ POS
 
 1. **Phân hệ Cửa hàng & Nhân sự**: Quản lý chi nhánh (`Store`), hồ sơ nhân viên (`Employees`) và phiên giao dịch ca làm việc bàn giao tiền mặt (`CashierShift`).
 2. **Phân hệ Sản phẩm & Tồn kho**: Quản lý ngành hàng (`Category`), nhà cung cấp (`Supplier`), thông tin sản phẩm (`Product`), đa mã vạch quét quang học (`ProductBarcode`), bảng giá theo vùng (`PriceBook`) và số lượng tồn quầy thực tế (`Inventory`).
@@ -253,44 +420,66 @@ erDiagram
 
 ---
 
-### 2.2.2. Nguồn chứng từ kho vận và quản trị mua hàng (Excel và CSV)
-* **Chứng từ Phiếu nhập kho (Good Receipt Note - GRN)**: Lưu trữ dạng sổ bảng tính Excel gồm hai trang tính liên kết logic: *Tiêu đề phiếu nhập* (mã chứng từ, ngày lập, nhà cung cấp, kho tiếp nhận) và *Dòng chi tiết phiếu nhập* (mã sản phẩm, số lượng đặt hàng, số lượng nhà cung cấp thực giao, số lượng kiểm đếm nghiệm thu đạt chuẩn, số lượng từ chối trả lại do cận hạn/hỏng vỡ, đơn giá nhập). Quy tắc cân đối bắt buộc:
-  $$\text{Số lượng thực giao} = \text{Số lượng nghiệm thu} + \text{Số lượng từ chối}$$
-* **Tệp bảng tính kiểm kê kho định kỳ (Physical Inventory Audit)**: Xuất định dạng CSV cuối mỗi chu kỳ kiểm toán, ghi nhận kết quả kiểm đếm vật lý độc lập tại các quầy kệ nhằm xác định số lượng chênh lệch hao hụt giữa sổ sách và thực tế.
+### 2.2.2. Nguồn chứng từ kho vận, TMĐT và Fintech
 
----
+Cấu trúc đối tượng của ba nguồn dữ liệu phi quan hệ và bán cấu trúc được chuẩn hóa như sau:
 
-### 2.2.3. Nguồn sự kiện thương mại điện tử bán cấu trúc (JSON Lines)
-Dòng sự kiện phát sinh từ ứng dụng di động và website mua sắm trực tuyến được lưu trữ dưới dạng các tệp văn bản JSON Lines (`.jsonl`). Mỗi bản ghi đại diện cho một đối tượng đơn hàng trực tuyến hoàn chỉnh có cấu trúc lồng nhau phức tạp:
-* Khối thông tin định danh: `order_event_id`, `timestamp`, `session_id`, `customer_id`.
-* Mảng danh sách mặt hàng lồng nhau (`items` array): `item_id`, `product_id`, `qty`, `unit_price`, `item_discount`.
-* Khối trạng thái giao vận: `shipping_partner`, `tracking_code`, `shipping_fee`, `delivery_status`.
+```mermaid
+classDiagram
+    class GoodsReceiptNote {
+        +string grn_code
+        +date receipt_date
+        +int supplier_id
+        +int warehouse_id
+        +int ordered_qty
+        +int delivered_qty
+        +int accepted_qty
+        +int rejected_qty
+        +decimal unit_cost
+        +validate_balance() bool
+    }
 
----
+    class EcommerceEvent {
+        +string order_event_id
+        +timestamp event_timestamp
+        +string session_id
+        +string customer_phone
+        +string shipping_address
+        +ItemDetail[] items
+        +string payment_channel
+        +decimal order_total
+    }
 
-### 2.2.4. Nguồn tệp đối soát cổng thanh toán số Fintech (MoMo, VNPay)
-Các tổ chức trung gian thanh toán gửi bảng kê giao dịch định kỳ qua tệp CSV vào đầu ngày làm việc kế tiếp. Tệp đối soát chứa: mã giao dịch đối tác (`partner_trans_id`), mã đơn hàng nội bộ (`pos_order_ref`), số tiền khách hàng thanh toán thực tế, phí dịch vụ xử lý giao dịch bị khấu trừ, thời điểm hoàn tất và mã trạng thái giao dịch thành công. Đây là căn cứ độc lập duy nhất để kiểm toán dòng tiền số.
+    class FintechSettlement {
+        +string partner_trans_id
+        +string pos_order_ref
+        +decimal settlement_amount
+        +decimal gateway_fee
+        +timestamp partner_clearing_time
+        +string clearing_status
+    }
 
+    class ItemDetail {
+        +int product_id
+        +string item_name
+        +int quantity
+        +decimal unit_price
+        +decimal discount_amount
+    }
+
+    EcommerceEvent *-- ItemDetail : "chua danh sach"
 ```
-┌────────────────────────────────────────────────────────────────────────┐
-│             CÁC NGUỒN DỮ LIỆU PHI QUAN HỆ VÀ ĐỐI SOÁT NGOÀI            │
-├─────────────────────┬──────────────────────┬───────────────────────────┤
-│  KHO VẬN (Excel)    │  TMĐT (JSON Lines)   │   FINTECH (CSV Sao Kê)    │
-│  - Phiếu nhập GRN   │  - Nested Order JSON │   - VNPay Settlement CSV  │
-│  - Audit Stock CSV  │  - User Clickstream  │   - MoMo Reconciliation   │
-└─────────────────────┴──────────────────────┴───────────────────────────┘
-```
 
-#### Hình 2.4: Cấu trúc dữ liệu các nguồn phi quan hệ và tệp đối soát Fintech
+#### Hình 2.7: Cấu trúc dữ liệu các nguồn chứng từ kho vận, TMĐT và Fintech
+
+* **Chứng từ Phiếu nhập kho (Good Receipt Note - GRN)**: Lưu trữ dạng sổ bảng tính Excel gồm hai trang tính liên kết logic: *Tiêu đề phiếu nhập* và *Dòng chi tiết phiếu nhập*. Quy tắc cân đối bắt buộc:
+  $$\text{delivered\_qty} = \text{accepted\_qty} + \text{rejected\_qty}$$
+* **Nguồn sự kiện TMĐT (JSON Lines)**: Chứa mảng lồng nhau (`items`), yêu cầu tiến trình PySpark phải bóc tách (flatten) trước khi nạp vào Silver Zone.
+* **Sao kê Fintech**: Cung cấp mã giao dịch đối tác độc lập để kiểm toán dòng tiền số.
 
 ---
 
-### 2.2.5. Nguồn tỷ giá ngoại tệ thị trường (REST API)
-Hệ thống tích hợp gọi định kỳ đến giao diện lập trình ứng dụng REST API của ngân hàng thương mại để lấy tỷ giá niêm yết chính thức trong ngày của các đồng ngoại tệ phổ biến (USD, EUR, JPY, CNY). Dữ liệu này đóng vai trò căn cứ tham chiếu độc lập để kiểm toán tính trung thực của tỷ giá quy đổi mà nhân viên thu ngân áp dụng cho khách nước ngoài tại quầy.
-
----
-
-### 2.2.6. Đặc tả 4 bài toán nghiệp vụ trọng tâm
+### 2.2.3. Đặc tả 4 bài toán nghiệp vụ trọng tâm
 1. **Hạch toán thanh toán đa phương thức chia tách (Split-tender)**: Phân rã một hóa đơn thành hai chiều phân tích: đo lường doanh thu thuần theo dòng sản phẩm (`OrderDetail`) và phân bổ chính xác nguồn tiền thu được theo từng kênh tài chính (`OrderPayment`).
 2. **Kiểm toán chênh lệch két tiền mặt và gian lận tỷ giá**: Đối chiếu số tiền kiểm đếm thực tế của thu ngân khi đóng ca với số tiền hệ thống tính toán, đồng thời so sánh tỷ giá thu ngân áp dụng với tỷ giá ngân hàng công bố; gắn cờ gian lận nếu mức sai lệch vượt quá ngưỡng dung sai cho phép ($> 2\%$).
 3. **Quản trị tồn kho, hao hụt và chỉ số SLA nhà cung cấp**: Đo lường tỷ lệ hoàn thành đơn hàng, tỷ lệ nghiệm thu đạt chuẩn và tỷ lệ từ chối hàng lỗi của từng nhà cung cấp; theo dõi giá trị hao hụt hàng hóa qua các kỳ kiểm kê định kỳ.
@@ -302,43 +491,54 @@ Hệ thống tích hợp gọi định kỳ đến giao diện lập trình ứn
 
 ### 2.3.1. Sơ đồ kiến trúc tổng thể hệ thống (Architecture Blueprint)
 
-Hệ thống TC MART Data Lakehouse được đóng gói và vận hành hoàn chỉnh trong môi trường container hóa với Docker Compose:
+```mermaid
+flowchart TD
+    subgraph Sourcing ["1. TẦNG NGUỒN DỮ LIỆU (SOURCING LAYER)"]
+        S1["SQL Server POS\n(16 Bảng 3NF)"]
+        S2["Kho Vận GRN\n(Excel / CSV)"]
+        S3["Fintech Settlement\n(VNPay / MoMo CSV)"]
+        S4["E-commerce Events\n(JSON Lines)"]
+        S5["External Rates\n(REST API)"]
+    end
 
-```
-┌────────────────────────────────────────────────────────────────────────────────────────┐
-│                              DOCKER COMPOSE NETWORK                                    │
-│                                                                                        │
-│  ┌──────────────────────────────────────────────────────────────────────────────────┐  │
-│  │ 1. TẦNG NGUỒN (SOURCES LAYER)                                                    │  │
-│  │    [SQL Server POS 16 Bảng]  [MinIO Raw Bucket (Parquet/JSONL/Excel/CSV)]        │  │
-│  └──────────────────────────────────────────┬───────────────────────────────────────┘  │
-│                                             │ JDBC / S3A Storage Connector             │
-│                                             ▼                                          │
-│  ┌──────────────────────────────────────────────────────────────────────────────────┐  │
-│  │ 2. TẦNG XỬ LÝ & KIỂM SOÁT (PROCESSING & SILVER LAYER)                            │  │
-│  │    [Apache Spark Batch (PySpark)] ◄──► [Soda Core DQ Rules Engine]               │  │
-│  │                     │                                                            │  │
-│  │                     ▼ (Bản ghi lỗi)                                              │  │
-│  │    [Quarantine Store (JSONL)] ◄──► [Java 17 Spring Boot Data Steward UI]         │  │
-│  └──────────────────────────────────────────┬───────────────────────────────────────┘  │
-│                                             │ ClickHouse Native / HTTP Protocol        │
-│                                             ▼                                          │
-│  ┌──────────────────────────────────────────────────────────────────────────────────┐  │
-│  │ 3. TẦNG KHO DỮ LIỆU & PHỤC VỤ (GOLD OLAP & SERVING LAYER)                        │  │
-│  │    [ClickHouse MergeTree Engine] (Galaxy Schema: 5 Facts & 7 Dims SCD2)          │  │
-│  │                     │                                                            │  │
-│  │                     ▼ SQLAlchemy Driver                                          │  │
-│  │    [Apache Superset BI Dashboards] (Trực quan hóa chỉ số bán lẻ)                │  │
-│  └──────────────────────────────────────────────────────────────────────────────────┘  │
-│                                             ▲                                          │
-│  ┌──────────────────────────────────────────┴───────────────────────────────────────┐  │
-│  │ 4. TẦNG ĐIỀU PHỐI (ORCHESTRATION LAYER)                                          │  │
-│  │    [Apache Airflow Scheduler & Webserver] (Điều phối DAGs có cơ chế Pipeline Lock│  │
-│  └──────────────────────────────────────────────────────────────────────────────────┘  │
-└────────────────────────────────────────────────────────────────────────────────────────┘
+    subgraph BronzeZone ["2. TẦNG DỮ LIỆU THÔ (BRONZE ZONE - MinIO S3)"]
+        BZ["MinIO S3 Compatible Object Storage\n- raw/pos/ (Parquet)\n- raw/procurement/ (Excel/CSV)\n- raw/ecommerce/ (JSONL)\n- raw/fintech/ (CSV)\n- raw/rates/ (JSON)"]
+    end
+
+    subgraph SilverZone ["3. TẦNG XỬ LÝ & LÀM SẠCH (SILVER ZONE - PySpark & Quarantine)"]
+        direction TB
+        SPARK["Động Cơ Điện Toán Phân Tán Apache Spark"]
+        DQ{"Soda Core DQ Gate\n(Kiểm tra 6 nhóm lỗi)"}
+        SILVER_STORE["Silver Tables (Parquet / Iceberg)\n- Dữ liệu sạch đã khử trùng lặp\n- Chuẩn hóa SĐT, JSON Flattening\n- Tính mã băm dòng SCD Type 2"]
+        QS[("Quarantine Store (JSONL)\n- ERR_SCHEMA_INVALID\n- ERR_NULL_KEY\n- ERR_INVALID_RANGE\n- ERR_RECON_MISMATCH")]
+        STEWARD["Java 17 Spring Boot\nData Steward Web UI"]
+
+        SPARK --> DQ
+        DQ -- "Hợp lệ" --> SILVER_STORE
+        DQ -- "Vi phạm" --> QS
+        QS <--> STEWARD
+        STEWARD -- "Duyệt & Bỏ qua rule" --> SPARK
+    end
+
+    subgraph GoldZone ["4. TẦNG KHO DỮ LIỆU ĐA CHIỀU (GOLD ZONE - ClickHouse OLAP)"]
+        CH["ClickHouse MergeTree OLAP Engine\n- 7 Dimension Tables (SCD Type 2)\n- 5 Fact Tables (Sales, Cashier, Inventory, Payment, Market)\n- Bảng hợp nhất Customer 360"]
+    end
+
+    subgraph ServingZone ["5. TẦNG ĐIỀU PHỐI & PHỤC VỤ (ORCHESTRATION & BI)"]
+        AIRFLOW["Apache Airflow Orchestration\n(Lập lịch DAGs có Shared Pipeline Lock)"]
+        SUPERSET["Apache Superset BI Platform\n(Dashboards: $/m2 sàn, Cash Variance, Top SP)"]
+    end
+
+    Sourcing -->|JDBC / Ingestion| BronzeZone
+    BronzeZone -->|S3A Connector| SPARK
+    SILVER_STORE -->|Staging Table Swap| CH
+    CH -->|SQLAlchemy| SUPERSET
+    AIRFLOW -.->|Điều phối luồng| BronzeZone
+    AIRFLOW -.->|Kích hoạt Batch Job| SPARK
+    AIRFLOW -.->|Trigger Swap & Publish| CH
 ```
 
-#### Hình 2.5: Sơ đồ kiến trúc tổng thể hệ sinh thái đa nguồn TC MART Data Lakehouse
+#### Hình 2.8: Sơ đồ kiến trúc tổng thể hệ sinh thái đa nguồn TC MART Data Lakehouse
 
 ---
 
@@ -358,7 +558,6 @@ Khi dữ liệu được trích xuất từ Bronze, bộ lọc PySpark áp dụn
 | `ERR_FX_ANOMALY` | Lệch tỷ giá bất thường | Tỷ giá thu ngân áp dụng lệch $> 2\%$ so với ngân hàng | Đẩy vào cảnh báo gian lận kiểm toán |
 
 #### b) Máy trạng thái vòng đời bản ghi cách ly (Quarantine Lifecycle State Machine)
-Khác với các hệ thống truyền thống chỉ có trạng thái đóng/mở đơn giản, `QuarantineStore` của đề tài thiết lập máy trạng thái 5 nấc hoàn chỉnh nhằm đáp ứng các tình huống nghiệp vụ thực tế:
 
 ```mermaid
 stateDiagram-v2
@@ -376,17 +575,11 @@ stateDiagram-v2
     EXPIRED --> [*]: Chuyển vào kho lưu trữ nguội (Cold Archive)
 ```
 
-#### Hình 2.6: Sơ đồ máy trạng thái vòng đời bản ghi cách ly lỗi (Quarantine State Machine)
-
-* **Cơ chế bỏ qua lỗi (`Ignore Rule`)**: Cho phép Data Steward phê duyệt các tình huống ngoại lệ hợp lệ của doanh nghiệp (ví dụ: khách đặt hàng hộ nên 1 tài khoản có 2 SĐT khác nhau). Khi đó bản ghi được gắn nhãn `APPROVED` kèm danh sách rule được miễn trừ để lần chạy sau hệ thống tự động cho qua.
-* **Cơ chế lỗi thời (`OUTDATED`)**: Nếu hôm qua bản ghi bị lỗi nằm trong Quarantine, nhưng hôm nay nhân viên cửa hàng đã sửa trực tiếp trên SQL Server nguồn sinh ra bản ghi mới, hệ thống tự động nhận diện và chuyển bản ghi cũ trong Quarantine sang `OUTDATED`, tránh xử lý đè dữ liệu.
-* **Cơ chế hết hạn (`EXPIRED`)**: Bản ghi cách ly quá 30 ngày không được xử lý sẽ tự động hết hạn, tránh việc duyệt nhầm các dữ liệu quá cũ làm sai lệch báo cáo tài chính hiện tại.
+#### Hình 2.9: Sơ đồ máy trạng thái vòng đời bản ghi cách ly lỗi (Quarantine State Machine)
 
 ---
 
 ### 2.3.3. Bảng phân bổ hạn mức tài nguyên bộ nhớ cho máy trạm 16GB RAM
-
-Hệ thống được thiết lập vận hành tối ưu trong môi trường Docker với tổng hạn mức RAM thực tế được kiểm soát chặt chẽ:
 
 #### Bảng 2.6: Bảng phân bổ hạn mức tài nguyên bộ nhớ Docker Containers
 | Tên dịch vụ Docker | Vai trò chức năng trong kiến trúc | Hạn mức RAM tối đa (`mem_limit`) | Mức RAM cam kết (`mem_reservation`) | Ghi chú vận hành và tối ưu hóa |
@@ -407,32 +600,158 @@ Tầng Gold trên ClickHouse được tổ chức theo cấu trúc Star/Galaxy S
 
 ```mermaid
 erDiagram
-    DIM_DATE ||--o{ FACT_SALES : "theo ngày"
-    DIM_STORE ||--o{ FACT_SALES : "tại cửa hàng"
-    DIM_PRODUCT ||--o{ FACT_SALES : "mặt hàng"
-    DIM_CUSTOMER ||--o{ FACT_SALES : "khách hàng"
-    DIM_EMPLOYEE ||--o{ FACT_SALES : "nhân viên bán"
-    DIM_VOUCHER ||--o{ FACT_SALES : "áp dụng ưu đãi"
+    DIM_DATE ||--o{ FACT_SALES : "theo_ngay"
+    DIM_STORE ||--o{ FACT_SALES : "tai_cua_hang"
+    DIM_PRODUCT ||--o{ FACT_SALES : "mat_hang"
+    DIM_CUSTOMER ||--o{ FACT_SALES : "khach_hang"
+    DIM_EMPLOYEE ||--o{ FACT_SALES : "nhan_vien"
+    DIM_VOUCHER ||--o{ FACT_SALES : "khuyen_mai"
 
-    DIM_DATE ||--o{ FACT_PAYMENT : "theo ngày"
-    DIM_STORE ||--o{ FACT_PAYMENT : "tại cửa hàng"
-    DIM_CUSTOMER ||--o{ FACT_PAYMENT : "khách trả tiền"
-    DIM_PAYMENT_METHOD ||--o{ FACT_PAYMENT : "kênh thanh toán"
+    DIM_DATE ||--o{ FACT_PAYMENT : "theo_ngay"
+    DIM_STORE ||--o{ FACT_PAYMENT : "tai_cua_hang"
+    DIM_CUSTOMER ||--o{ FACT_PAYMENT : "khach_tra"
+    DIM_PAYMENT_METHOD ||--o{ FACT_PAYMENT : "kenh_thanh_toan"
 
-    DIM_DATE ||--o{ FACT_CASHIER_SHIFT : "ngày làm việc"
-    DIM_STORE ||--o{ FACT_CASHIER_SHIFT : "tại cửa hàng"
-    DIM_EMPLOYEE ||--o{ FACT_CASHIER_SHIFT : "thu ngân trực"
+    DIM_DATE ||--o{ FACT_CASHIER_SHIFT : "ngay_lam_viec"
+    DIM_STORE ||--o{ FACT_CASHIER_SHIFT : "tai_cua_hang"
+    DIM_EMPLOYEE ||--o{ FACT_CASHIER_SHIFT : "thu_ngan"
 
-    DIM_DATE ||--o{ FACT_INVENTORY : "ảnh chụp ngày"
-    DIM_STORE ||--o{ FACT_INVENTORY : "tại kho/quầy"
-    DIM_PRODUCT ||--o{ FACT_INVENTORY : "sản phẩm tồn"
+    DIM_DATE ||--o{ FACT_INVENTORY : "anh_chup_ngay"
+    DIM_STORE ||--o{ FACT_INVENTORY : "tai_kho"
+    DIM_PRODUCT ||--o{ FACT_INVENTORY : "san_pham"
+
+    DIM_DATE ||--o{ DIM_MARKET : "theo_ngay"
+
+    DIM_CUSTOMER ||--|| CUSTOMER_360 : "hop_nhat_chan_dung"
+
+    DIM_DATE {
+        int date_key PK
+        date date_actual
+        int year
+        int quarter
+        int month
+        int day_of_week
+        boolean is_weekend
+    }
+    DIM_STORE {
+        int store_sk PK
+        string store_code
+        string store_name
+        decimal floor_area_sqm
+        datetime effective_from
+        datetime effective_to
+        int is_current
+        string row_hash
+    }
+    DIM_PRODUCT {
+        int product_sk PK
+        string product_code
+        string barcode
+        string category_name
+        datetime effective_from
+        datetime effective_to
+        int is_current
+        string row_hash
+    }
+    DIM_CUSTOMER {
+        int customer_sk PK
+        string customer_code
+        string phone_number
+        string loyalty_tier
+        datetime effective_from
+        datetime effective_to
+        int is_current
+        string row_hash
+    }
+    DIM_EMPLOYEE {
+        int employee_sk PK
+        string employee_code
+        string employee_name
+        datetime effective_from
+        datetime effective_to
+        int is_current
+        string row_hash
+    }
+    DIM_PAYMENT_METHOD {
+        int payment_method_sk PK
+        string payment_method_code
+        string method_name
+    }
+    DIM_VOUCHER {
+        int voucher_sk PK
+        string voucher_code
+        decimal discount_value
+    }
+    FACT_SALES {
+        bigint sales_key PK
+        int date_key FK
+        int store_sk FK
+        int product_sk FK
+        int customer_sk FK
+        int employee_sk FK
+        int voucher_sk FK
+        int quantity
+        decimal unit_price
+        decimal gross_amount
+        decimal discount_amount
+        decimal net_amount
+    }
+    FACT_PAYMENT {
+        bigint payment_key PK
+        int date_key FK
+        int store_sk FK
+        int customer_sk FK
+        int payment_method_sk FK
+        decimal payment_amount
+        decimal exchange_rate
+        decimal payment_amount_vnd
+    }
+    FACT_INVENTORY {
+        bigint inventory_key PK
+        int date_key FK
+        int store_sk FK
+        int product_sk FK
+        int opening_qty
+        int inbound_qty
+        int outbound_qty
+        int waste_qty
+        int closing_qty
+    }
+    FACT_CASHIER_SHIFT {
+        bigint shift_fact_key PK
+        int date_key FK
+        int store_sk FK
+        int employee_sk FK
+        decimal cash_opening
+        decimal total_cash_sales
+        decimal total_cash_refund
+        decimal system_cash_expected
+        decimal actual_cash_closing
+        decimal cash_variance
+    }
+    DIM_MARKET {
+        int market_key PK
+        int date_key FK
+        string region_code
+        decimal usd_vnd_rate
+        decimal temperature_c
+        decimal rainfall_mm
+    }
+    CUSTOMER_360 {
+        int customer_sk PK
+        decimal lifetime_value
+        int total_orders
+        decimal avg_order_value
+        string preferred_channel
+        string churn_risk_status
+    }
 ```
 
-#### Hình 2.7: Sơ đồ quan hệ thực thể mô hình dữ liệu đa chiều Galaxy Schema tầng Gold
+#### Hình 2.10: Sơ đồ quan hệ thực thể mô hình dữ liệu đa chiều Galaxy Schema tầng Gold
+
+---
 
 ### 2.4.1. Đặc tả 7 bảng chiều (Dimensions) hỗ trợ SCD Type 2
-
-Mọi bảng chiều áp dụng SCD Type 2 đều tuân thủ cấu trúc chuẩn: khóa thay thế nhân tạo (`_sk`), khóa nghiệp vụ (`_code`), các thuộc tính mô tả, `effective_from`, `effective_to`, cờ `is_current` và mã băm dòng `row_hash` (MD5/SHA256) phục vụ so sánh phát hiện biến động tự động.
 
 #### Bảng 2.7: Đặc tả chi tiết 7 bảng chiều trong mô hình dữ liệu đa chiều
 | Tên bảng chiều | Khóa thay thế | Khóa nghiệp vụ | Các thuộc tính mô tả chính | Cơ chế quản trị lịch sử |
@@ -447,25 +766,37 @@ Mọi bảng chiều áp dụng SCD Type 2 đều tuân thủ cấu trúc chuẩ
 
 ---
 
-### 2.4.2. Đặc tả 5 bảng sự kiện (Facts) và bảng hợp nhất Customer 360
+### 2.4.2. Bảng phân tích hợp nhất chân dung khách hàng đa kênh (Customer 360)
 
-#### Bảng 2.8: Đặc tả chi tiết 5 bảng sự kiện (Fact Tables)
-| Tên bảng sự kiện | Mức độ hạt (Grain) | Danh sách khóa ngoại liên kết | Các chỉ số đo lường số lượng (Measures) | Loại chỉ số |
-| :--- | :--- | :--- | :--- | :--- |
-| `FACT_SALES` | Từng dòng mặt hàng trên hóa đơn bán lẻ | `date_key`, `store_sk`, `product_sk`, `customer_sk`, `employee_sk`, `voucher_sk` | Số lượng bán, đơn giá, doanh thu gộp, tiền giảm giá dòng, tiền giảm giá đơn, doanh thu thuần | Cộng dồn hoàn toàn (Fully Additive) |
-| `FACT_PAYMENT` | Từng lượt thanh toán chi tiết trên hóa đơn | `date_key`, `store_sk`, `customer_sk`, `payment_method_sk` | Số tiền thanh toán thực tế, tỷ giá giao dịch, số tiền quy đổi VND | Cộng dồn hoàn toàn (Fully Additive) |
-| `FACT_INVENTORY` | Ảnh chụp một sản phẩm tại một cửa hàng theo ngày | `date_key`, `store_sk`, `product_sk` | Tồn đầu kỳ, số lượng nhập, số lượng xuất bán, số lượng hao hụt kiểm kê, tồn cuối kỳ | Bán cộng dồn (Semi-Additive) |
-| `FACT_CASHIER_SHIFT` | Một phiên ca làm việc của nhân viên thu ngân | `date_key`, `store_sk`, `employee_sk` | Tiền mặt đầu ca, doanh thu tiền mặt, hoàn tiền mặt, tiền mặt hệ thống, tiền mặt thực tế, tiền lệch ca | Cộng dồn hoàn toàn (Fully Additive) |
-| `DIM_MARKET` | Tỷ giá và thời tiết theo khu vực theo ngày | `date_key`, `region_code` | Tỷ giá mua tiền mặt, tỷ giá bán tiền mặt, nhiệt độ, lượng mưa | Chiều biến thiên thị trường |
+```mermaid
+flowchart LR
+    subgraph RawSources ["Nguồn Dữ Liệu Khách Hàng"]
+        POS["Dữ Liệu Đơn Hàng POS\n(Bán lẻ tại quầy siêu thị)"]
+        ECOM["Dữ Liệu Sự Kiện TMĐT\n(Ứng dụng Mobile / Web)"]
+    end
 
-* **Bảng hợp nhất chân dung khách hàng đa kênh (`CUSTOMER_360`)**:
-  Được xây dựng bằng cách hợp nhất lịch sử đơn hàng tại quầy POS và sự kiện mua sắm trực tuyến TMĐT. Bảng sử dụng `customer_sk` làm khóa chính, tổng hợp các chỉ số: tổng chi tiêu tích lũy trọn đời (CLV), tổng số đơn hàng thành công, giá trị đơn hàng trung bình (AOV), ngành hàng mua nhiều nhất, tỷ lệ mua hàng tại quầy vs mua online, và phân nhóm trạng thái khách hàng (Active, At-Risk, Inactive).
+    subgraph UnificationEngine ["Tiến Trình Hợp Nhất PySpark"]
+        CLEAN["Chuẩn hóa SĐT Việt Nam\n(Regex: +84, 09x, 08x)"]
+        MATCH["Đối soát thực thể (Entity Resolution)\nKhớp mã khách hàng hoặc SĐT"]
+        METRICS["Tính toán bộ chỉ số hành vi\n- CLV (Customer Lifetime Value)\n- AOV (Average Order Value)\n- Churn Risk Prediction"]
+    end
+
+    subgraph GoldServing ["Bảng Đích Customer 360 (ClickHouse)"]
+        C360[("Bảng Tổng Hợp CUSTOMER_360\n- customer_sk (PK)\n- lifetime_value\n- total_orders\n- avg_order_value\n- preferred_category\n- preferred_channel (Offline vs Online)\n- churn_risk_status (Active / At-Risk)")]
+    end
+
+    POS --> CLEAN
+    ECOM --> CLEAN
+    CLEAN --> MATCH
+    MATCH --> METRICS
+    METRICS --> C360
+```
+
+#### Hình 2.11: Sơ đồ luồng xử lý hợp nhất chân dung khách hàng đa kênh Customer 360
 
 ---
 
 ## 2.5. Thiết kế luồng xử lý dữ liệu và kịch bản tuần tự (Sequence Diagrams)
-
-Nhằm đảm bảo tính chính xác và an toàn tuyệt đối khi vận hành đường ống dữ liệu, hệ thống mô hình hóa chi tiết hai kịch bản tuần tự trọng yếu:
 
 ### 2.5.1. Sơ đồ tuần tự Pipeline nạp dữ liệu Idempotent hàng ngày
 
@@ -511,11 +842,11 @@ sequenceDiagram
     end
 ```
 
-#### Hình 2.8: Sơ đồ tuần tự quy trình nạp dữ liệu tăng trưởng Idempotent có khóa an toàn
+#### Hình 2.12: Sơ đồ tuần tự quy trình nạp dữ liệu tăng trưởng Idempotent có khóa an toàn
 
 ---
 
-### 2.5.2. Sơ đồ tuần tự quy trình đối soát chéo liên nguồn và kiểm toán tài chính
+### 2.5.2. Sơ đồ tuần tự quy trình đối soát chéo liên nguồn POS và Fintech
 
 ```mermaid
 sequenceDiagram
@@ -544,17 +875,17 @@ sequenceDiagram
     end
 ```
 
-#### Hình 2.9: Sơ đồ tuần tự quy trình đối soát chéo liên nguồn POS và Fintech
+#### Hình 2.13: Sơ đồ tuần tự quy trình đối soát chéo liên nguồn POS và Fintech
 
 ---
 
 ## Tóm tắt chương 2
 
 Chương 2 đã hoàn thành toàn diện công tác phân tích nghiệp vụ và thiết kế kiến trúc hệ thống cho đề tài **TC MART Data Lakehouse** bám sát các tiêu chuẩn kỹ thuật phần mềm và kỹ thuật dữ liệu doanh nghiệp:
-1. **Phân tích yêu cầu và phân quyền**: Khảo sát hiện trạng, phân tích 4 vai trò người dùng (Data Engineer, Data Steward, Auditor, Analyst), xây dựng sơ đồ phân cấp chức năng (BFD) 5 nhánh, sơ đồ Use Case tổng quát và 4 bảng kịch bản đặc tả nghiệp vụ chi tiết.
-2. **Khảo sát dữ liệu đa nguồn**: Định nghĩa chi tiết cấu trúc 5 luồng dữ liệu (SQL Server 16 bảng, GRN Excel kho vận, JSONL TMĐT, CSV đối soát Fintech, REST API tỷ giá) và giải quyết 4 bài toán kinh doanh then chốt (Split-tender, Cash Variance, SLA kho, Đối soát chéo).
-3. **Thiết kế kiến trúc và kiểm soát lỗi**: Thiết lập kiến trúc tổng thể Medallion 3 tầng tích hợp Vùng cách ly dữ liệu lỗi Quarantine Zone với máy trạng thái 5 nấc hoàn chỉnh, có sự tham gia tương tác của ứng dụng web Java Spring Boot Data Steward; thiết lập ngân sách tài nguyên bộ nhớ tối ưu cho máy trạm 16GB RAM với hạn mức an toàn 7.28 GB RAM Docker.
-4. **Mô hình hóa dữ liệu đa chiều tầng Gold**: Thiết kế hoàn chỉnh lược đồ Galaxy Schema trên ClickHouse gồm 7 bảng chiều quản trị lịch sử biến động SCD Type 2, 5 bảng sự kiện phản ánh đầy đủ các quy trình kinh doanh và bảng hợp nhất chân dung khách hàng Customer 360.
-5. **Mô hình hóa kịch bản tuần tự**: Xây dựng 2 sơ đồ Sequence Diagram mô tả chính xác cơ chế khóa tiến trình lũy đẳng (Idempotent Pipeline Lock) và giải thuật đối soát chéo liên nguồn.
+1. **Phân tích yêu cầu và phân quyền**: Khảo sát hiện trạng, mô hình hóa phân quyền 4 tầng (Hình 2.1), xây dựng sơ đồ phân cấp chức năng BFD (Hình 2.2), sơ đồ Use Case tổng quát (Hình 2.3) cùng 2 sơ đồ Use Case chi tiết (Hình 2.4, 2.5) và 4 bảng kịch bản đặc tả nghiệp vụ chi tiết.
+2. **Khảo sát dữ liệu đa nguồn**: Mô hình hóa sơ đồ ERD 16 bảng POS nguồn chuẩn 3NF (Hình 2.6) và cấu trúc hướng đối tượng các nguồn phi quan hệ (Hình 2.7), giải quyết 4 bài toán kinh doanh then chốt (Split-tender, Cash Variance, SLA kho, Đối soát chéo).
+3. **Thiết kế kiến trúc và kiểm soát lỗi**: Thiết lập kiến trúc tổng thể Medallion 3 tầng trong môi trường Docker Compose (Hình 2.8), thiết kế Vùng cách ly dữ liệu lỗi Quarantine Zone với máy trạng thái 5 nấc hoàn chỉnh (Hình 2.9) có sự tham gia của Java Spring Boot Data Steward; thiết lập ngân sách tài nguyên bộ nhớ tối ưu cho máy trạm 16GB RAM với hạn mức an toàn 7.28 GB RAM.
+4. **Mô hình hóa dữ liệu đa chiều tầng Gold**: Thiết kế hoàn chỉnh lược đồ Galaxy Schema trên ClickHouse (Hình 2.10) gồm 7 bảng chiều SCD Type 2, 5 bảng sự kiện và sơ đồ luồng xử lý hợp nhất chân dung khách hàng Customer 360 (Hình 2.11).
+5. **Mô hình hóa kịch bản tuần tự**: Xây dựng 2 sơ đồ Sequence Diagram mô tả chính xác cơ chế khóa tiến trình lũy đẳng (Hình 2.12) và giải thuật đối soát chéo liên nguồn (Hình 2.13).
 
-Toàn bộ các thiết kế kiến trúc, mô hình dữ liệu và giải thuật trong Chương 2 là kim chỉ nam trực tiếp để triển khai mã nguồn và thiết lập các đường ống dữ liệu tại Chương 3.
+Toàn bộ 13 sơ đồ kiến trúc, mô hình dữ liệu và quy trình tuần tự được thiết kế đồng bộ bằng mã nguồn **Mermaid**, tạo tiền đề trực quan, chính xác để triển khai mã nguồn và đường ống dữ liệu tại Chương 3.
