@@ -1,1040 +1,603 @@
 # CHƯƠNG 2: PHÂN TÍCH NGHIỆP VỤ VÀ THIẾT KẾ HỆ THỐNG
 
----
+Chương này tập trung phân tích toàn diện các yêu cầu nghiệp vụ thực tế của chuỗi bán lẻ đa kênh TC MART, khảo sát chi tiết năm nguồn dữ liệu vận hành đầu vào, mô hình hóa các quy trình tác nghiệp và thiết kế kiến trúc kỹ thuật cho hệ thống Data Lakehouse. Nhằm kiểm chứng tính đúng đắn và khả thi của các giải thuật xử lý dữ liệu lớn, mô hình doanh nghiệp TC MART được xây dựng như một bối cảnh bán lẻ mô phỏng giả định có độ phức tạp tương đương doanh nghiệp thương mại hiện đại, bao gồm chuỗi cửa hàng vật lý, kênh bán hàng trực tuyến, kho vận trung tâm và các đối tác thanh toán số. Toàn bộ dữ liệu giao dịch, danh mục sản phẩm, biến bản kiểm kê và đối soát tài chính đều là dữ liệu mô phỏng (synthetic data) được sinh tự động có chủ đích, phản ánh đầy đủ cả các giao dịch hợp lệ lẫn các kịch bản ngoại lệ bất thường thường gặp trong thực tế.
+
+Nội dung chương được cấu trúc chặt chẽ thành 4 phần chính:
+- **Mục 2.1**: Khảo sát chi tiết đặc tả kỹ thuật và lược đồ của 5 nguồn dữ liệu đầu vào.
+- **Mục 2.2**: Đặc tả các bài toán nghiệp vụ cốt lõi, mô hình phân quyền, sơ đồ phân cấp chức năng, kịch bản Use Case và bộ yêu cầu phi chức năng.
+- **Mục 2.3**: Thiết kế kiến trúc tổng thể Data Lakehouse 3 tầng Medallion, cơ chế cách ly dữ liệu lỗi Quarantine Zone, hoạch định ngân sách tài nguyên bộ nhớ cho môi trường Docker và sơ đồ tuần tự nạp dữ liệu lũy đẳng có khóa an toàn.
+- **Mục 2.4**: Thiết kế mô hình dữ liệu đa chiều tầng Gold theo lược đồ Galaxy Schema, đặc tả chi tiết 7 bảng chiều SCD Type 2, 5 bảng sự kiện Fact và quy trình hợp nhất dữ liệu chân dung khách hàng Customer 360.
 
 ## 2.1. Khảo sát các nguồn dữ liệu
 
-Trong hệ thống bán lẻ đa kênh TC MART, dữ liệu vận hành phát sinh liên tục từ nhiều điểm chạm công nghệ phân tán với cấu trúc đa dạng. Nhằm xây dựng nền tảng Data Lakehouse hợp nhất, mục này tiến hành khảo sát toàn diện đặc tả kỹ thuật, lược đồ dữ liệu và chiến lược thu thập từ 5 nguồn dữ liệu đầu vào cốt lõi: cơ sở dữ liệu quan hệ bán lẻ POS, chứng từ kho vận Excel và CSV, luồng sự kiện thương mại điện tử JSON Lines, tệp sao kê giao dịch cổng thanh toán Fintech và giao diện lập trình ứng dụng tỷ giá ngoại tệ.
+Trong hoạt động vận hành thường nhật của chuỗi siêu thị bán lẻ đa kênh TC MART, dữ liệu nghiệp vụ không được lưu trữ tập trung tại một cơ sở dữ liệu duy nhất mà phát sinh phân tán từ nhiều hệ thống chuyên trách với các định dạng và chu kỳ cập nhật hoàn toàn khác nhau. Tại các điểm bán vật lý (POS), các giao dịch quét mã tính tiền diễn ra liên tục theo thời gian thực; tại trung tâm logistics, thủ kho tiếp nhận các chuyến xe giao hàng từ nhà cung cấp thông qua các tệp bảng tính Excel; các đợt kiểm kê định kỳ đối soát chênh lệch tồn thực tế được xuất ra dưới dạng tệp văn bản CSV; kênh bán hàng trực tuyến (E-Commerce) ghi nhận hành vi đặt hàng qua các luồng sự kiện JSON Lines; trong khi các đối tác tài chính (Fintech) như VNPay, MoMo định kỳ gửi tệp sao kê giao dịch quyết toán vào cuối ngày.
+
+Nhằm thiết lập một nền tảng Data Lakehouse hợp nhất có khả năng tích hợp, làm sạch và phục vụ phân tích đa chiều cho toàn bộ chuỗi cung ứng, mục này tiến hành khảo sát toàn diện đặc tả kỹ thuật, cấu trúc lược đồ, quy tắc toàn vẹn dữ liệu và chiến lược thu thập từ năm nguồn dữ liệu đầu vào cốt lõi.
 
 ### 2.1.1. Nguồn cơ sở dữ liệu bán lẻ POS (Microsoft SQL Server)
 
-Cơ sở dữ liệu bán lẻ tại điểm bán Microsoft SQL Server quản lý 16 bảng dữ liệu chuẩn 3NF, phân chia thành 4 phân hệ chức năng:
+Cơ sở dữ liệu tác nghiệp tại điểm bán (`retail_pos_db`) được triển khai trên hệ quản trị cơ sở dữ liệu Microsoft SQL Server 2022. Đây là nguồn dữ liệu quan trọng nhất phản ánh dòng tiền và lưu lượng hàng hóa trực tiếp tại 10 cửa hàng trong chuỗi. Lược đồ cơ sở dữ liệu được thiết kế tuân thủ nghiêm ngặt dạng chuẩn ba (3NF) nhằm tối ưu hóa tốc độ ghi nhận giao dịch tại quầy thu ngân (OLTP), loại bỏ dư thừa dữ liệu và đảm bảo tính toàn vẹn tham chiếu.
 
-```mermaid
-erDiagram
-    STORE ||--o{ EMPLOYEES : "thuoc_ve"
-    STORE ||--o{ CASHIER_SHIFT : "to_chuc_ca"
-    STORE ||--o{ INVENTORY : "chua_hang"
-    EMPLOYEES ||--o{ CASHIER_SHIFT : "truc_ca"
-    EMPLOYEES ||--o{ ORDERS : "lap_hoa_don"
-    CUSTOMERS ||--o{ ORDERS : "mua_hang"
-    CUSTOMERS ||--o{ LOYALTY_POINT_HISTORY : "tich_diem"
-    ORDERS ||--o{ ORDER_DETAIL : "chua_dong_hang"
-    ORDERS ||--o{ ORDER_PAYMENT : "thanh_toan"
-    CATEGORY ||--o{ PRODUCT : "phan_loai"
-    SUPPLIER ||--o{ PRODUCT : "cung_ung"
-    PRODUCT ||--o{ PRODUCT_BARCODE : "co_ma_vach"
-    PRODUCT ||--o{ PRICE_BOOK : "niem_yet_gia"
-    PRODUCT ||--o{ INVENTORY : "ton_kho"
-    PRODUCT ||--o{ ORDER_DETAIL : "ban_ra"
-    PAYMENT_METHOD ||--o{ ORDER_PAYMENT : "ap_dung"
-    VOUCHER ||--o{ ORDERS : "giam_gia"
+Cơ sở dữ liệu bao gồm 16 bảng quan hệ, được phân chia thành bốn phân hệ nghiệp vụ cốt lõi:
+1. **Phân hệ Giao dịch & Dòng tiền**: Bảng `Orders` (quản lý thông tin đầu đơn hóa đơn), `OrderDetail` (chi tiết từng dòng sản phẩm trong đơn) và `OrderPayment` (chi tiết các lần thanh toán tương ứng cho đơn).
+2. **Phân hệ Sản phẩm & Tồn kho**: Bảng `Category` (ngành hàng), `Supplier` (nhà cung cấp), `Product` (thông tin định danh sản phẩm), `ProductBarcode` (bảng quản lý đa mã vạch cho một mặt hàng), `PriceBook` (chính sách giá bán lẻ theo vùng) và `Inventory` (số lượng tồn kho tức thời tại từng quầy kệ).
+3. **Phân hệ Nhân sự & Điểm bán**: Bảng `Store` (danh mục chi nhánh cửa hàng), `Employee` (thông tin nhân viên), `Shift` (định nghĩa ca làm việc chuẩn) và `CashierShift` (phiên làm việc thực tế của nhân viên thu ngân tại quầy kèm số tiền kiểm đếm đầu ca, cuối ca).
+4. **Phân hệ Khách hàng & Khuyến mãi**: Bảng `Customer` (hồ sơ khách hàng thành viên), `LoyaltyPointHistory` (lịch sử tích lũy và tiêu điểm thưởng) và `Voucher` (mã phiếu giảm giá chiết khấu).
 
-    STORE {
-        int store_id PK
-        string store_code
-        string store_name
-        decimal floor_area_sqm
-        string region
-    }
-    EMPLOYEES {
-        int employee_id PK
-        int store_id FK
-        string employee_name
-        string role_title
-    }
-    CASHIER_SHIFT {
-        int shift_id PK
-        int employee_id FK
-        int store_id FK
-        decimal cash_opening
-        decimal cash_closing_actual
-    }
-    CUSTOMERS {
-        int customer_id PK
-        string customer_code
-        string phone_number
-        string loyalty_tier
-    }
-    ORDERS {
-        int order_id PK
-        int customer_id FK
-        int store_id FK
-        int employee_id FK
-        datetime order_date
-        decimal total_amount
-    }
-    ORDER_DETAIL {
-        int order_detail_id PK
-        int order_id FK
-        int product_id FK
-        int quantity
-        decimal unit_price
-        decimal discount_amount
-    }
-    ORDER_PAYMENT {
-        int payment_id PK
-        int order_id FK
-        int payment_method_id FK
-        decimal payment_amount
-        string currency_code
-    }
-    PRODUCT {
-        int product_id PK
-        int category_id FK
-        int supplier_id FK
-        string product_code
-        string product_name
-    }
-    PRODUCT_BARCODE {
-        int barcode_id PK
-        int product_id FK
-        string barcode
-        boolean is_primary
-    }
-    PRICE_BOOK {
-        int price_id PK
-        int product_id FK
-        int store_id FK
-        decimal retail_price
-    }
-    INVENTORY {
-        int inventory_id PK
-        int product_id FK
-        int store_id FK
-        int quantity_on_hand
-    }
-    CATEGORY {
-        int category_id PK
-        string category_name
-    }
-    SUPPLIER {
-        int supplier_id PK
-        string supplier_name
-    }
-    PAYMENT_METHOD {
-        int payment_method_id PK
-        string method_name
-    }
-    VOUCHER {
-        int voucher_id PK
-        string voucher_code
-        decimal discount_value
-    }
-    LOYALTY_POINT_HISTORY {
-        int point_id PK
-        int customer_id FK
-        int points_changed
-    }
-```
+Trong thiết kế nghiệp vụ bán lẻ thực tế, mối quan hệ giữa ba thực thể `Orders`, `OrderDetail` và `OrderPayment` phản ánh nguyên lý tác nghiệp rất quan trọng:
+- Một đơn hàng (`Orders`) có quan hệ một-nhiều (1-N) với các dòng hàng (`OrderDetail`). Một khách hàng có thể mua đồng thời nhiều sản phẩm khác nhau trong cùng một giỏ hàng.
+- Đồng thời, đơn hàng đó cũng có quan hệ một-nhiều (1-N) với các chứng từ thanh toán (`OrderPayment`). Trong thực tế bán lẻ hiện đại, khách hàng thường xuyên áp dụng hình thức thanh toán chia tách (Split-tender payment): một phần thanh toán bằng tiền mặt, phần còn lại thanh toán bằng chuyển khoản hoặc quét mã ví điện tử.
+- **Ràng buộc thiết kế cốt lõi**: `OrderDetail` và `OrderPayment` hoàn toàn độc lập với nhau, chỉ liên kết gián tiếp thông qua khóa ngoại chung `order_id`. Nếu một kỹ sư dữ liệu thực hiện phép nối trực tiếp (SQL Join) giữa hai bảng này ở mức chi tiết đơn hàng, hệ thống sẽ sinh ra tích Đề-các (Cartesian product), dẫn đến hiện tượng nhân bản số dòng dữ liệu và nhân khống doanh thu báo cáo lên nhiều lần. Đây chính là lý do kiến trúc kho dữ liệu phải tách riêng thành hai bảng Fact độc lập tại tầng Gold.
+
+Bên cạnh đó, bảng `ProductBarcode` đóng vai trò bản đồ ánh xạ mã quét quang học: một sản phẩm (`Product`) có thể có nhiều mã vạch khác nhau tương ứng với các đơn vị quy đổi (ví dụ: mã vạch quét theo lon đơn lẻ và mã vạch quét theo lốc 6 lon, trong đó thuộc tính `conversion_rate` thể hiện hệ số quy đổi về đơn vị chuẩn). Khóa tự nhiên (Natural Key) của nguồn là các mã định danh nghiệp vụ do SQL Server tự tăng hoặc sinh mã (`order_id`, `product_id`), cần được phân biệt với khóa thay thế (Surrogate Key) dạng số nguyên độc lập sẽ được sinh ra tại tầng phân tích.
+
+Mối quan hệ tương hỗ và các ràng buộc toàn vẹn khóa ngoại giữa 16 bảng nghiệp vụ POS được trực quan hóa chi tiết trong sơ đồ quan hệ thực thể dưới đây:
 
 #### Hình 2.1: Sơ đồ quan hệ thực thể (ERD) 16 bảng nguồn cơ sở dữ liệu bán lẻ POS
 
-1. **Phân hệ Cửa hàng & Nhân sự**: Quản lý chi nhánh (`Store`), hồ sơ nhân viên (`Employees`) và phiên giao dịch ca làm việc bàn giao tiền mặt (`CashierShift`).
-2. **Phân hệ Sản phẩm & Tồn kho**: Quản lý ngành hàng (`Category`), nhà cung cấp (`Supplier`), thông tin sản phẩm (`Product`), đa mã vạch quét quang học (`ProductBarcode`), bảng giá theo vùng (`PriceBook`) và số lượng tồn quầy thực tế (`Inventory`).
-3. **Phân hệ Khách hàng & Ưu đãi**: Quản lý hồ sơ thành viên (`Customers`), nhật ký biến động điểm tích lũy (`LoyaltyPointHistory`) và danh mục phiếu giảm giá (`Voucher`).
-4. **Phân hệ Bán lẻ & Thanh toán**: Lưu trữ chứng từ hóa đơn gốc (`Orders`), chi tiết từng dòng mặt hàng bán ra (`OrderDetail`), danh mục phương thức thanh toán (`PaymentMethod`) và chi tiết phân rã phương thức thanh toán đa kênh (`OrderPayment`).
+Phân tích sâu cấu trúc liên kết trong Hình 2.1 cho thấy các điểm mấu chốt:
+- **Tính bắt buộc và tùy chọn của các liên kết**: Một đơn hàng `Orders` bắt buộc phải gắn liền với một cửa hàng (`store_id`), một nhân viên thu ngân (`employee_id`) và một phiên ca làm việc (`cashier_shift_id`). Tuy nhiên, quan hệ tới `customer_id` và `voucher_id` là tùy chọn (cho phép giá trị NULL), phản ánh thực tế nhiều khách hàng vãng lai không đăng ký hội viên và không áp dụng voucher khuyến mãi. Khi thiết kế kho dữ liệu, các trường hợp khuyết thiếu này phải được ánh xạ về thành viên chưa xác định (Unknown Member) với mã khóa thay thế bằng 0 để tránh đứt gãy liên kết quan hệ.
+- **Quản lý đa mã vạch và chính sách giá linh hoạt**: Bảng `PriceBook` cho phép một mặt hàng có các mức giá niêm yết khác nhau tùy theo từng cửa hàng hoặc từng khu vực địa lý, trong khi `Inventory` quản lý số lượng tồn tức thời riêng biệt tại từng chi nhánh theo cặp khóa `(store_id, product_id)`.
+- **Ràng buộc kiểm tra tính hợp lệ**: Toàn bộ các bảng nghiệp vụ tại nguồn POS đều có ràng buộc khóa chính (PK) và khóa ngoại (FK) do SQL Server quản lý. Tuy nhiên, các ràng buộc số học về tính hợp lệ giá trị (như số lượng mua phải dương, số tiền thanh toán không được âm, ngày đóng ca phải sau ngày mở ca) cần được thiết lập như một lớp cổng kiểm soát chất lượng dữ liệu (Data Quality Gate) độc lập tại đường ống ETL để ngăn chặn dữ liệu bẩn xâm nhập vào hồ dữ liệu.
 
----
+Nhằm tối ưu hóa hiệu năng trích xuất dữ liệu hàng ngày mà không làm gián đoạn hệ thống tác nghiệp POS tại các quầy thu ngân, hệ thống áp dụng chiến lược trích xuất kết hợp: trích xuất tăng trưởng dựa trên mốc thời gian (Watermark Timestamp) đối với các bảng giao dịch phát sinh liên tục, và trích xuất ảnh chụp toàn phần (Full Snapshot) đối với các bảng danh mục quy mô nhỏ có tần suất thay đổi thấp. Chi tiết chiến lược trích xuất cho 16 bảng được xác lập như sau:
+
+| STT | Tên bảng nguồn POS | Chiến lược trích xuất | Cột mốc thời gian (Watermark) | Cơ chế xử lý tại Bronze Zone |
+|---|---|---|---|---|
+| 1 | `Orders` | Tăng trưởng (Incremental) | `created_at`, `updated_at` | Lưu Parquet theo thư mục phân vùng ngày `run_date` |
+| 2 | `OrderDetail` | Tăng trưởng (Incremental) | `created_at` | Nối với Orders trích xuất theo ngày `run_date` |
+| 3 | `OrderPayment` | Tăng trưởng (Incremental) | `created_at` | Lưu Parquet theo thư mục phân vùng ngày `run_date` |
+| 4 | `CashierShift` | Tăng trưởng (Incremental) | `opened_at`, `closed_at` | Lưu Parquet theo ca làm việc chốt trong ngày |
+| 5 | `LoyaltyPointHistory`| Tăng trưởng (Incremental) | `created_at` | Lưu Parquet theo thư mục phân vùng ngày `run_date` |
+| 6 | `Product` | Ảnh chụp toàn phần (Snapshot)| `updated_at` | Lưu snapshot Parquet đầy đủ mỗi phiên chạy |
+| 7 | `ProductBarcode` | Ảnh chụp toàn phần (Snapshot)| `updated_at` | Lưu snapshot Parquet đầy đủ mỗi phiên chạy |
+| 8 | `PriceBook` | Ảnh chụp toàn phần (Snapshot)| `updated_at` | Lưu snapshot Parquet đầy đủ mỗi phiên chạy |
+| 9 | `Inventory` | Ảnh chụp hàng ngày (Daily Snap)| `last_updated` | Lưu ảnh chụp tồn kho cuối ngày của từng cửa hàng |
+| 10 | `Customer` | Tăng trưởng + Snapshot | `created_at`, `updated_at` | Lưu bản ghi mới và sửa đổi phục vụ SCD Type 2 |
+| 11 | `Voucher` | Ảnh chụp toàn phần (Snapshot)| `valid_to` | Lưu snapshot danh mục voucher còn hiệu lực |
+| 12 | `Store` | Ảnh chụp toàn phần (Snapshot)| `created_at` | Danh mục ít biến động, nạp full snapshot |
+| 13 | `Employee` | Ảnh chụp toàn phần (Snapshot)| `updated_at` | Lưu snapshot danh mục nhân sự |
+| 14 | `Shift` | Ảnh chụp toàn phần (Snapshot)| N/A | Danh mục ca làm việc cố định |
+| 15 | `Category` | Ảnh chụp toàn phần (Snapshot)| `updated_at` | Cây phân cấp ngành hàng, nạp full snapshot |
+| 16 | `Supplier` | Ảnh chụp toàn phần (Snapshot)| `updated_at` | Danh mục nhà cung cấp, nạp full snapshot |
 
 ### 2.1.2. Nguồn chứng từ kho vận, TMĐT và Fintech
 
-Cấu trúc đối tượng của ba nguồn dữ liệu phi quan hệ và bán cấu trúc được chuẩn hóa như sau:
-
-```mermaid
-classDiagram
-    class GoodsReceiptNote {
-        +string grn_code
-        +date receipt_date
-        +int supplier_id
-        +int warehouse_id
-        +int ordered_qty
-        +int delivered_qty
-        +int accepted_qty
-        +int rejected_qty
-        +decimal unit_cost
-        +validate_balance() bool
-    }
-
-    class EcommerceEvent {
-        +string order_event_id
-        +timestamp event_timestamp
-        +string session_id
-        +string customer_phone
-        +string shipping_address
-        +ItemDetail[] items
-        +string payment_channel
-        +decimal order_total
-    }
-
-    class FintechSettlement {
-        +string partner_trans_id
-        +string pos_order_ref
-        +decimal settlement_amount
-        +decimal gateway_fee
-        +timestamp partner_clearing_time
-        +string clearing_status
-    }
-
-    class ItemDetail {
-        +int product_id
-        +string item_name
-        +int quantity
-        +decimal unit_price
-        +decimal discount_amount
-    }
-
-    EcommerceEvent *-- ItemDetail : "chua danh sach"
-```
+Bên cạnh nguồn cơ sở dữ liệu quan hệ POS, hoạt động của chuỗi bán lẻ TC MART còn phụ thuộc mật thiết vào bốn luồng dữ liệu bán cấu trúc và phi quan hệ từ các đối tác và hệ thống vệ tinh:
 
 #### Hình 2.2: Cấu trúc dữ liệu các nguồn chứng từ kho vận, TMĐT và Fintech
 
-Để phục vụ công tác xây dựng hồ dữ liệu bán lẻ tập trung, hệ thống TC MART Data Lakehouse thực hiện thu thập và chuẩn hóa 4 nguồn dữ liệu bán cấu trúc và phi quan hệ từ các đối tác, nhà cung cấp và phân hệ nghiệp vụ vệ tinh:
+Sơ đồ Hình 2.2 mô tả cấu trúc hướng đối tượng của các thực thể nguồn bên ngoài cơ sở dữ liệu quan hệ. Mỗi nguồn mang đặc thù nghiệp vụ riêng biệt và được tiếp nhận theo các định dạng tệp chuyên biệt:
 
-1. **Hệ thống chứng từ Phiếu nhập kho (Goods Receipt Note - GRN - Tệp Excel .xlsx)**:
-   Mỗi đợt nhà cung cấp vận chuyển hàng hóa đến các tổng kho phân phối của chuỗi (như Tổng Kho Bình Dương, Kho Phân Phối Củ Chi), bộ phận thủ kho tiến hành nghiệm thu thực tế và kết xuất tệp sổ bảng tính Excel theo mẫu chuẩn `grn_supplier_YYYYMMDD_batchXX.xlsx`. Tệp bảng tính được thiết kế gồm hai trang tính (sheets) liên kết logic quan hệ 1 - N theo khóa tham chiếu `grn_number`:
-   * **Trang tính `GRN_HEADER`**: Quản lý thông tin chứng từ chung của chuyến xe giao hàng, bao gồm: mã phiếu nhập kho (`grn_number`), số đơn đặt hàng tham chiếu (`po_reference_number`), mã và tên nhà cung cấp (`supplier_id`, `supplier_name`), mã và tên tổng kho tiếp nhận (`destination_warehouse_id`, `warehouse_name`), ngày giao nhận (`delivery_date`), thông tin tài xế (`driver_name`), biển số phương tiện vận tải (`license_plate`) và họ tên thủ kho trực tiếp ký nhận (`receiving_staff`).
-   * **Trang tính `GRN_DETAILS`**: Quản lý chi tiết từng dòng mặt hàng giao nhận trong phiếu, bao gồm: mã phiếu (`grn_number`), số thứ tự dòng (`line_no`), mã SKU (`sku`), tên mặt hàng (`product_name`), số lượng đặt mua trên hợp đồng (`ordered_qty`), số lượng thực tế nhà xe giao đến cửa kho (`delivered_qty`), số lượng kiểm định đạt chuẩn nhập kho (`accepted_qty`), số lượng hàng hóa bị từ chối trả về (`rejected_qty`), đơn giá vốn nhập kho (`unit_cost`) và nguyên nhân từ chối nghiệm thu (`rejection_reason` như hàng móp méo, dập nát, hỏng mốc hoặc hết hạn sử dụng).
-   
-   Quy tắc cân đối số học bắt buộc được kiểm soát tại cửa kho:
-   $$\text{delivered\_qty} = \text{accepted\_qty} + \text{rejected\_qty}$$
+#### 1. Chứng từ Nhập kho (Goods Receipt Note - GRN - Tệp Excel):
+- **Bối cảnh nghiệp vụ**: Khi xe hàng từ nhà cung cấp cập bến kho phân phối trung tâm hoặc cửa hàng, nhân viên thủ kho tiến hành dỡ hàng, kiểm đếm số lượng thực tế và đối chiếu với đơn đặt hàng (Purchase Order). Toàn bộ kết quả tiếp nhận được ghi nhận vào tệp bảng tính Microsoft Excel (`grn_supplier_YYYYMMDD_batchXX.xlsx`) bao gồm hai trang tính (worksheet): `GRN_HEADER` lưu trữ thông tin chung của phiếu nhập kho và `GRN_DETAILS` lưu trữ danh mục chi tiết từng dòng mặt hàng.
+- **Cấu trúc trường và ý nghĩa nghiệp vụ**:
+  - Tại trang tính Header: Trường `grn_id` là mã phiếu nhập kho duy nhất; `po_number` liên kết tới số hiệu đơn đặt hàng; `supplier_id` xác định nhà cung cấp giao hàng; `expected_delivery_date` là ngày giao hàng đã cam kết theo hợp đồng; và `actual_delivery_date` là ngày giờ thực tế xe hàng đến kho. Khoảng cách giữa hai thời điểm này là căn cứ xác định nhà cung cấp có giao hàng đúng hạn hay không.
+  - Tại trang tính Details: Cột `order_quantity` ghi nhận số lượng hàng hóa siêu thị đã đặt mua; `received_quantity` là số lượng thực tế nhà cung cấp vận chuyển đến; `accepted_quantity` là số lượng sản phẩm đạt tiêu chuẩn chất lượng sau kiểm nghiệm để nhập kho; và `rejected_quantity` là số lượng hàng hóa bị hư hỏng, dập nát, cận hạn sử dụng hoặc rách bao bì bị từ chối tiếp nhận và trả lại cho nhà cung cấp ngay tại cửa kho.
 
 #### Bảng 2.1: Cấu trúc dữ liệu mẫu trang tính GRN_HEADER (Tệp Excel grn_supplier_20261018_batch01.xlsx)
-| grn_number | po_reference_number | supplier_id | supplier_name | destination_warehouse_id | warehouse_name | delivery_date | driver_name | license_plate | receiving_staff |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `GRN-20261018-0001` | `PO-20261018-0001` | 6 | Công ty TNHH Nông sản Sạch Đà Lạt Farm | 2 | Tổng Kho Phân Phối Miền Nam (Bình Dương) | 2026-10-18 | Nguyễn Văn Hùng | `32C-851.99` | Vũ Văn Cường (Thủ kho C) |
-| `GRN-20261018-0002` | `PO-20261018-0002` | 2 | Tập đoàn Masan Consumer | 2 | Tổng Kho Phân Phối Miền Nam (Bình Dương) | 2026-10-18 | Phạm Văn Bình | `58C-238.50` | Vũ Văn Cường (Thủ kho C) |
+
+| grn_id | po_number | supplier_id | warehouse_id | expected_delivery_date | actual_delivery_date | received_by_employee_id | status |
+|---|---|---|---|---|---|---|---|
+| `GRN-20261018-001` | `PO-20261015-089` | `SUP-001` (TH True Milk) | `WH-HN-01` | 2026-10-18 08:00:00 | 2026-10-18 08:15:30 | `EMP-042` | COMPLETED |
+| `GRN-20261018-002` | `PO-20261016-012` | `SUP-003` (Unilever VN) | `WH-HN-01` | 2026-10-18 09:30:00 | 2026-10-18 10:45:10 | `EMP-042` | COMPLETED |
+| `GRN-20261018-003` | `PO-20261017-044` | `SUP-007` (Masan Consumer) | `WH-HN-02` | 2026-10-18 14:00:00 | 2026-10-18 13:50:20 | `EMP-088` | COMPLETED |
 
 #### Bảng 2.2: Cấu trúc dữ liệu mẫu trang tính GRN_DETAILS (Tệp Excel grn_supplier_20261018_batch01.xlsx)
-| grn_number | line_no | sku | product_name | ordered_qty | delivered_qty | accepted_qty | rejected_qty | unit_cost | rejection_reason |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `GRN-20261018-0001` | 1 | `SKU_PORK_01` | Thịt nạc vai heo CP khay 500g | 720 | 708 | 638 | 70 | 65,000 | HỎNG MỐC / HẾT HẠN |
-| `GRN-20261018-0001` | 2 | `SKU_EGG_01` | Trứng gà tươi Ba Huân vỉ 10 | 860 | 860 | 860 | 0 | 26,000 | *(Đạt chuẩn 100%)* |
-| `GRN-20261018-0001` | 3 | `SKU_BEEF_01` | Thịt ba chỉ bò Úc Pacow 500g | 835 | 825 | 825 | 0 | 310,000 | *(Đạt chuẩn 100%)* |
 
-2. **Biên bản kiểm kê kho định kỳ (Warehouse Inventory Audit - Tệp CSV)**:
-   Nhằm phục vụ công tác giám sát hao hụt và ngăn ngừa thất thoát tài sản, định kỳ hàng tuần/tháng, tổ kiểm kê độc lập tiến hành đếm kiểm thực tế tại các tổng kho và xuất tệp `warehouse_audit_YYYYMMDD.csv`. Dữ liệu ghi nhận chi tiết: mã biên bản (`audit_id`), mã kho (`warehouse_id`), ngày kiểm kê (`audit_date`), mã SKU (`sku`), tên sản phẩm (`product_name`), số lượng tồn sổ sách trên phần mềm (`system_qty`), số lượng kiểm đếm thực tế ngoài kệ (`physical_counted_qty`), độ lệch chênh lệch kiểm toán (`variance_qty`) và giải trình nguyên nhân (`variance_reason`).
-   Công thức xác định chênh lệch kiểm kê:
-   $$\text{variance\_qty} = \text{physical\_counted\_qty} - \text{system\_qty}$$
+| grn_id | line_no | product_id | order_quantity | received_quantity | accepted_quantity | rejected_quantity | rejection_reason | unit_price_vnd |
+|---|---|---|---|---|---|---|---|---|
+| `GRN-20261018-001` | 1 | `PROD-001` | 500 | 500 | 500 | 0 | None | 28000 |
+| `GRN-20261018-001` | 2 | `PROD-004` | 300 | 300 | 290 | 10 | Dập nát hộp | 32000 |
+| `GRN-20261018-002` | 1 | `PROD-012` | 200 | 180 | 180 | 0 | NCC thiếu hàng | 65000 |
+| `GRN-20261018-003` | 1 | `PROD-030` | 1000 | 1000 | 985 | 15 | Rách bao bì | 18500 |
+
+#### 2. Biên bản kiểm kê kho định kỳ (Warehouse Inventory Audit - Tệp CSV):
+- **Bối cảnh nghiệp vụ**: Hàng tuần hoặc cuối tháng, đội ngũ kiểm toán nội bộ và thủ kho phối hợp quét mã vạch kiểm kê toàn bộ sản phẩm trên các dãy kệ thực tế. Dữ liệu sau đó được đối chiếu với số lượng tồn kho sổ sách đang hiển thị trên hệ thống nhằm phát hiện tình trạng hao hụt, mất cắp hoặc sai lệch số liệu.
+- **Cấu trúc trường và ý nghĩa**: Cột `system_quantity` là số tồn lý thuyết theo số sách; `actual_counted_quantity` là số đếm thực tế; `variance_quantity = actual_counted_quantity - system_quantity` phản ánh trực tiếp số lượng chênh lệch (âm là hao hụt, dương là dôi dư); và `variance_reason_code` là mã phân loại nguyên nhân điều tra ban đầu.
 
 #### Bảng 2.3: Cấu trúc dữ liệu mẫu biên bản kiểm kê kho định kỳ (Tệp warehouse_audit_20261018.csv)
-| audit_id | warehouse_id | audit_date | sku | product_name | system_qty | physical_counted_qty | variance_qty | variance_reason |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `AUD-20261018-0001` | 2 | 2026-10-18 | `SKU_YOGURT_01` | Sữa chua ăn Vinamilk lốc 4 hộp | 1,159 | 1,159 | 0 | KHỚP CHUẨN 100% |
-| `AUD-20261018-0002` | 2 | 2026-10-18 | `SKU_YOGURT_01` | Sữa chua ăn Vinamilk lốc 4 hộp | 785 | 775 | -10 | HAO HỤT TỰ NHIÊN |
-| `AUD-20261018-0003` | 3 | 2026-10-18 | `SKU_RICE_01` | Gạo Ông Cua ST25 túi 5kg | 505 | 505 | 0 | KHỚP CHUẨN 100% |
 
-3. **Tệp sao kê giao dịch cổng thanh toán Fintech (Fintech Settlement - Tệp CSV)**:
-   Để phục vụ đối soát chéo độc lập với giao dịch thu ngân tại quầy, định kỳ vào 02:00 sáng mỗi ngày, các đối tác ví điện tử và cổng thanh toán (VNPay, MoMo) gửi tệp sao kê điện tử `settlement_YYYYMMDD_vnpay.csv` / `settlement_YYYYMMDD_momo.csv` qua giao thức sFTP an toàn. Tệp chứa các trường dữ liệu kiểm toán tài chính gồm: mã giao dịch đối tác (`partner_transaction_id`), mã định danh đối tác (`partner_code`), mã đơn hàng POS tham chiếu (`pos_reference_id`), mã thiết bị thanh toán quầy (`terminal_id`), thời gian ghi nhận giao dịch tại cổng (`transaction_time`), số tiền khách thanh toán (`gross_amount`), tỷ lệ phí chiết khấu cổng thanh toán (`fee_rate`), số tiền phí hoa hồng đối tác thu (`fee_amount`), số tiền thực nhận chuyển về tài khoản TC MART (`net_amount`), trạng thái khớp lệnh thanh toán (`status`) và mã băm MD5 kiểm tra tính toàn vẹn chứng từ (`checksum`).
-   Công thức quyết toán dòng tiền:
-   $$\text{net\_amount} = \text{gross\_amount} - \text{fee\_amount} = \text{gross\_amount} \times (1 - \text{fee\_rate})$$
+| audit_id | store_or_wh_id | audit_date | auditor_employee_id | product_id | system_quantity | actual_counted_quantity | variance_quantity | variance_reason_code |
+|---|---|---|---|---|---|---|---|---|
+| `AUD-20261018-01` | `STORE-001` | 2026-10-18 | `EMP-015` | `PROD-001` | 120 | 118 | -2 | `HAOHUT_QUAYKE` |
+| `AUD-20261018-01` | `STORE-001` | 2026-10-18 | `EMP-015` | `PROD-004` | 85 | 85 | 0 | `KHOP_100PCT` |
+| `AUD-20261018-01` | `STORE-001` | 2026-10-18 | `EMP-015` | `PROD-012` | 40 | 38 | -2 | `DAPNAT_HUHONG` |
+| `AUD-20261018-02` | `STORE-002` | 2026-10-18 | `EMP-022` | `PROD-008` | 210 | 212 | +2 | `NHAM_BARCODE` |
+
+#### 3. Luồng sự kiện bán hàng Thương mại điện tử (E-Commerce Events - Tệp JSON Lines):
+Kênh ứng dụng di động và website ghi nhận chuỗi hành vi mua sắm của khách hàng dưới dạng tệp văn bản JSON Lines (`orders_ecommerce_YYYYMMDD.jsonl`), mỗi dòng là một đối tượng JSON đại diện cho một đơn đặt hàng hoàn chỉnh kèm danh sách dòng hàng và sự kiện thanh toán trực tuyến:
+
+```json
+{"order_id": "ECOMM-20261018-001", "session_id": "SES-982104", "customer_phone": "0912345678", "customer_name": "Phạm Quang Phong", "order_time": "2026-10-18T14:32:10Z", "order_status": "DELIVERED", "channel": "MOBILE_APP", "total_amount": 856000, "shipping_fee": 30000, "items": [{"item_id": 1, "product_id": "PROD-001", "product_name": "Sữa tươi TH True Milk 1L", "quantity": 3, "unit_price": 32000, "line_total": 96000}, {"item_id": 2, "product_id": "PROD-025", "product_name": "Hộp quà bánh Trung Thu Kinh Đô", "quantity": 2, "unit_price": 380000, "line_total": 760000}], "payment": {"method": "VNPAY_QR", "transaction_code": "VNPAY-TXN-20261018-001", "amount": 886000, "payment_status": "SUCCESS"}}
+```
+Dữ liệu online cung cấp thông tin quý giá về định danh khách hàng (`customer_phone`), hành vi đặt hàng theo phiên (`session_id`) và kênh phân phối (`channel`), tạo tiền đề xây dựng mô hình phân tích chân dung khách hàng đa kênh Customer 360.
+
+#### 4. Báo cáo sao kê giao dịch cổng thanh toán Fintech (Fintech Settlement - Tệp CSV):
+- **Bối cảnh nghiệp vụ**: Vào 23:30 mỗi đêm, các đối tác cổng thanh toán và ví điện tử (VNPay, MoMo, ZaloPay) gửi về máy chủ đối soát của siêu thị tệp sao kê chi tiết (`settlement_YYYYMMDD_vnpay.csv`) ghi nhận toàn bộ các giao dịch tài chính đã thực hiện qua hạ tầng cổng thanh toán trong ngày.
+- **Phân biệt ba cột giá trị tài chính**:
+  - `gross_amount`: Tổng giá trị tiền tệ giao dịch ban đầu của khách hàng khi quét mã (đây là số tiền thực tế khách hàng thanh toán cho đơn hàng).
+  - `fee_amount`: Phí xử lý giao dịch mà cổng thanh toán khấu trừ (thường dao động từ 1.1% đến 2.2% giá trị giao dịch tùy theo thỏa thuận hợp đồng đại lý).
+  - `net_amount`: Số tiền ròng mà đối tác Fintech sẽ giải ngân và chuyển khoản thực tế về tài khoản ngân hàng của công ty TC MART (`net_amount = gross_amount - fee_amount`).
+  - **Quy tắc đối soát**: Khi đối chiếu dòng tiền giữa hệ thống bán lẻ POS với sao kê cổng thanh toán Fintech, hệ thống **bắt buộc phải sử dụng cột `gross_amount`** để so khớp với cột `tender_amount_vnd` trên POS. Cột `fee_amount` được đưa vào tài khoản chi phí vận hành tài chính, không dùng để đối trừ trực tiếp vào giá trị đơn hàng bán ra.
 
 #### Bảng 2.4: Cấu trúc dữ liệu mẫu sao kê giao dịch cổng thanh toán Fintech (Tệp settlement_20261018_vnpay.csv)
-| partner_transaction_id | partner_code | pos_reference_id | terminal_id | transaction_time | gross_amount | fee_rate | fee_amount | net_amount | status |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `VNP20261018001025` | VNPAY | `TXN-1025` | `TERM_POS_005_02` | 2026-10-18 16:35:30 | 950,000 | 0.0110 | 10,450 | 939,550 | SUCCESS |
-| `VNP20261018001018` | VNPAY | `TXN-1018` | `TERM_POS_003_02` | 2026-10-18 11:28:58 | 950,000 | 0.0110 | 10,450 | 939,550 | SUCCESS |
-| `VNP20261018001004` | VNPAY | `TXN-1004` | `TERM_POS_009_02` | 2026-10-18 18:37:26 | 1,390,000 | 0.0110 | 15,290 | 1,374,710 | SUCCESS |
 
-4. **Nguồn sự kiện thương mại điện tử TMĐT (E-commerce Events - Tệp JSON Lines)**:
-   Hệ thống ứng dụng di động TC MART App và Website bán hàng trực tuyến đẩy các luồng sự kiện hành vi và đơn hàng online theo định dạng bán cấu trúc JSON Lines (`app_events_YYYYMMDD_batch01.jsonl`). Mỗi dòng là một đối tượng JSON độc lập, trong đó các sự kiện `ORDER_PLACED` chứa mảng lồng nhau phức tạp (`items`) yêu cầu đường ống PySpark phải bóc tách (flatten) trước khi nạp vào Silver Zone. Bản ghi mẫu tiêu biểu:
-```json
-{
-  "event_id": "EVT_20261018_0000001",
-  "user_id": "USR_00101",
-  "customer_phone": "0910000101",
-  "event_type": "ORDER_PLACED",
-  "event_timestamp": "2026-10-18T17:23:51Z",
-  "channel": "MOBILE_APP",
-  "device_info": {"os": "Android", "device_model": "Samsung Galaxy S24 Ultra"},
-  "order_payload": {
-    "online_order_code": "ONL-20261018-00001",
-    "delivery_address": "Số 53 Đường Hồng Bàng, Hải Phòng",
-    "payment_method": "COD_CASH_ON_DELIVERY",
-    "total_amount": 1381000.0,
-    "items": [
-      {"line_no": 1, "sku": "SKU_EGG_01", "product_name": "Trứng gà tươi Ba Huân vỉ 10", "quantity": 3, "unit_price": 32000.0},
-      {"line_no": 2, "sku": "SKU_BEEF_01", "product_name": "Thịt ba chỉ bò Úc Pacow 500g", "quantity": 2, "unit_price": 380000.0}
-    ]
-  }
-}
-```
+| partner_transaction_id | pos_reference_id | payment_time | payment_method | gross_amount | fee_amount | net_amount | settlement_status |
+|---|---|---|---|---|---|---|---|
+| `VNP-20261018-88391` | `TXN-ORD-20261018-001-P2` | 2026-10-18 10:16:02 | `VNPAY_QR` | 106000 | 1590 | 104410 | SETTLED |
+| `VNP-20261018-88392` | `TXN-ORD-20261018-004-P1` | 2026-10-18 11:20:45 | `VNPAY_QR` | 450000 | 6750 | 443250 | SETTLED |
+| `VNP-20261018-88393` | `TXN-ORD-20261018-012-P1` | 2026-10-18 15:40:12 | `VNPAY_QR` | 1250000 | 18750 | 1231250 | SETTLED |
+| `VNP-20261018-88394` | `TXN-ORD-20261018-099-P1` | 2026-10-18 20:10:33 | `VNPAY_QR` | 320000 | 4800 | 315200 | SETTLED |
 
----
+#### 5. Giao diện lập trình ứng dụng tỷ giá ngoại tệ và thời tiết (REST APIs):
+Đối với khách hàng quốc tế thanh toán bằng đồng Đô la Mỹ (USD) hoặc Euro (EUR) tại các siêu thị trung tâm, nhân viên thu ngân áp dụng tỷ giá quy đổi tức thời sang tiền đồng Việt Nam (VND). Hệ thống thiết lập đường ống trích xuất định kỳ từ Open Exchange Rates API để thu thập tỷ giá chính thức hàng ngày, phục vụ kiểm toán chênh lệch tỷ giá với 3 ngưỡng giám sát: biến động bình thường ($\le 1.5\%$), biến động đáng lưu ý ($1.5\% - 3.0\%$) và biến động bất thường nghi vấn gian lận tại quầy ($> 3.0\%$). Bên cạnh đó, OpenWeatherMap API cung cấp dữ liệu thời tiết (nhiệt độ, lượng mưa) phục vụ phân tích tương quan giữa yếu tố thời tiết và nhu cầu tiêu thụ các nhóm hàng nước giải khát, thực phẩm tươi sống.
 
 ## 2.2. Đặc tả bài toán nghiệp vụ
 
-Trên cơ sở các nguồn dữ liệu đã khảo sát, mục này phân tích chi tiết yêu cầu chức năng, mô hình tác nhân và phân quyền, sơ đồ phân cấp chức năng (BFD), kịch bản Use Case và 4 bài toán nghiệp vụ trọng tâm cần giải quyết trên nền tảng Data Lakehouse: quản lý doanh thu thanh toán đa phương thức chia tách (Split-tender), kiểm toán chênh lệch tiền mặt ca thu ngân và giám sát tỷ giá, quản trị tồn kho và SLA giao nhận nhà cung cấp, cùng quy trình đối soát chéo liên nguồn giữa POS và cổng thanh toán Fintech.
+Trên cơ sở các nguồn dữ liệu đã khảo sát, mục này phân tích chi tiết bối cảnh vận hành, các yêu cầu chức năng, mô hình tác nhân và phân quyền, sơ đồ phân cấp chức năng (BFD), kịch bản Use Case và bốn bài toán nghiệp vụ trọng tâm cần giải quyết trên nền tảng TC MART Data Lakehouse.
 
 ### 2.2.1. Khảo sát hiện trạng và định hướng giải pháp
 
-#### a) Hiện trạng vận hành và các nút thắt bài toán
-Tại chuỗi siêu thị bán lẻ hiện đại TC MART, dữ liệu tác nghiệp phát sinh liên tục từ nhiều kênh phân tán: hệ thống máy tính tiền và bán lẻ tại điểm bán (POS), chứng từ nghiệm thu kho vận và chuỗi cung ứng, ứng dụng thương mại điện tử trực tuyến, tệp sao kê giao dịch từ các đối tác cổng thanh toán số (VNPay, MoMo) cùng tỷ giá ngoại tệ từ các tổ chức tài chính. Khảo sát thực tế quá trình vận hành chỉ ra bốn nút thắt nghiệp vụ và kỹ thuật lớn:
-* **Dữ liệu phân mảnh và thiếu đồng bộ (Data Silos)**: Các nguồn dữ liệu được lưu trữ phân tán trên các nền tảng công nghệ không đồng nhất (cơ sở dữ liệu quan hệ RDBMS, tệp sổ bảng tính Excel/CSV, luồng sự kiện JSON Lines bán cấu trúc), thiếu cơ chế tích hợp tập trung và đồng bộ tự động, gây cản trở nghiêm trọng đến công tác phân tích kinh doanh đa kênh.
-* **Thất thoát dòng tiền và khó khăn trong kiểm toán ca thu ngân**: Hoạt động thanh toán tại quầy diễn ra với lưu lượng lớn và chấp nhận đồng thời nhiều hình thức chi trả kết hợp (tiền mặt, thẻ ngân hàng, ví điện tử, điểm thưởng). Việc kiểm đếm thủ công cuối ca làm việc thường xuyên phát sinh chênh lệch tiền mặt thực tế so với sổ sách hệ thống mà không có công cụ tự động đối chiếu, gây thất thoát tài chính và khó khăn trong việc quy trách nhiệm vật chất.
-* **Đơn hàng treo và sai lệch đối soát cổng thanh toán**: Do sự cố gián đoạn đường truyền mạng hoặc độ trễ phản hồi giữa máy bán hàng POS và cổng thanh toán của đối tác trung gian, hệ thống thường xuyên đối mặt với các tình huống giao dịch treo (tài khoản khách hàng đã bị trừ tiền nhưng điểm bán chưa in hóa đơn) hoặc giao dịch xuất khống (hóa đơn hoàn tất nhưng tiền chưa thực chuyển về tài khoản doanh nghiệp), đòi hỏi thời gian đối soát thủ công kéo dài.
-* **Kiểm soát chất lượng dữ liệu thiếu kiểm soát (Data Quality Blindspots)**: Trong môi trường bán lẻ tốc độ cao, các lỗi dữ liệu phát sinh thường xuyên (quét sai mã vạch, đơn giá hoặc số lượng âm phi lý, thiếu thông tin khóa ngoại tham chiếu). Các giải pháp truyền thống hoặc dừng toàn bộ tiến trình xử lý gây ách tắc báo cáo, hoặc âm thầm bỏ qua bản ghi lỗi dẫn đến việc đưa dữ liệu sai lệch vào hệ thống báo cáo phân tích phục vụ ban lãnh đạo.
+#### a) Bối cảnh vận hành thực tế và các nút thắt lớn
+Một ngày làm việc tiêu biểu của chuỗi bán lẻ TC MART bắt đầu từ 06:00 sáng khi xe giao hàng từ các nhà cung cấp cập bến kho phân phối, nhân viên thủ kho kiểm nghiệm chất lượng và lập phiếu nhập kho GRN trên Excel. Tại các siêu thị, nhân viên thu ngân mở ca, nhận tiền lẻ đầu ca (Float Amount) và bắt đầu phục vụ các lượt khách quét mã mua hàng tại quầy POS. Trong ngày, hàng ngàn đơn hàng phát sinh với các phương thức thanh toán kết hợp (tiền mặt, thẻ, quét mã MoMo/VNPay), đồng thời các đơn hàng online từ ứng dụng di động liên tục đổ về điều phối giao hàng tận nhà. Đến 22:00, các quầy thu ngân thực hiện đóng ca, đếm tiền mặt thực tế trong két để lập biên bản bàn giao ca; và đến 23:30, các đối tác Fintech truyền tải tệp sao kê thanh toán trong ngày về máy chủ.
+
+Trong bối cảnh dòng chảy dữ liệu liên tục đó, mô hình bán lẻ đa kênh đối mặt với bốn nút thắt nghiệp vụ và kỹ thuật lớn:
+- **Dữ liệu phân mảnh và không đồng nhất**: Dữ liệu tác nghiệp nằm rải rác trên hệ quản trị SQL Server, các bảng tính Excel, tệp CSV và JSON Lines. Do không có kho lưu trữ tập trung, các phòng ban phải tổng hợp báo cáo thủ công qua email và ghép nối file bằng VLOOKUP, dẫn đến độ trễ thông tin từ 2 đến 3 ngày và nguy cơ sai sót số liệu rất cao.
+- **Thất thoát dòng tiền và khó khăn kiểm toán ca thu ngân**: Tại các quầy thu ngân, sự chênh lệch giữa số tiền mặt thực tế kiểm đếm cuối ca với số tiền lý thuyết theo số sách trên máy POS phát sinh thường xuyên do trả nhầm tiền thừa hoặc thu ngân gian lận. Hệ thống cũ thiếu cơ chế tự động hóa tính toán chênh lệch két theo thời gian thực và không có ngưỡng cảnh báo tự động khi phát sinh chênh lệch trọng yếu.
+- **Đơn hàng treo và sai lệch đối soát cổng thanh toán**: Tình trạng giao dịch khách hàng quét mã QR trừ tiền thành công trên ứng dụng ngân hàng nhưng hệ thống POS tại quầy bị mất kết nối mạng (dẫn đến đơn hàng bị hủy hoặc nhân viên thu ngân xuất khống hóa đơn) gây khó khăn lớn cho công tác đối chiếu công nợ. Doanh nghiệp thiếu công cụ tự động hóa đối soát chéo liên nguồn giữa POS và tệp sao kê của cổng thanh toán Fintech để phát hiện lệch tiền hoặc đơn hàng treo.
+- **Thiếu cơ chế cách ly và xử lý dữ liệu lỗi có kiểm soát**: Dữ liệu từ các nguồn phi cấu trúc thường xuyên chứa các lỗi nghiệp vụ nghiêm trọng (như số lượng mua âm, đơn giá bằng không, chiết khấu vượt giá trị đơn). Quy trình cũ hoặc là từ chối toàn bộ lô dữ liệu làm gián đoạn báo cáo, hoặc nạp thẳng dữ liệu lỗi vào hệ thống làm sai lệch chỉ số kinh doanh.
 
 #### b) Định hướng giải pháp của hệ thống
-Để tháo gỡ toàn diện bốn nút thắt nêu trên, hệ sinh thái **TC MART Data Lakehouse** được định hướng triển khai các nhóm giải pháp tương ứng theo nguyên tắc đồng bộ một - một:
-* **Hợp nhất dữ liệu đa kênh trên nền tảng Data Lakehouse tập trung**: Xây dựng nền tảng Data Lakehouse theo kiến trúc phân tầng Medallion (Bronze – Silver – Gold) nhằm thay thế hoàn toàn các silo phân tán; cho phép tích hợp tập trung, chuẩn hóa và lưu trữ toàn vẹn mọi luồng dữ liệu không đồng nhất từ các điểm bán lẻ vật lý, thương mại điện tử, kho vận và đối tác tài chính trong cùng một hạ tầng thống nhất.
-* **Tự động hóa kiểm toán ca thu ngân và kiểm soát chênh lệch két tiền mặt**: Thiết lập quy trình tự động tính toán số tiền mặt lý thuyết dựa trên toàn bộ chứng từ thanh toán phát sinh trong phiên giao dịch, đối chiếu trực tiếp với số tiền kiểm đếm thực tế của nhân viên thu ngân khi bàn giao ca; tự động phân loại mức độ rủi ro thất thoát và kích hoạt cảnh báo các sai lệch tiền mặt bất thường hoặc thao túng tỷ giá ngoại tệ.
-* **Tự động hóa đối soát chéo liên nguồn giữa hệ thống bán lẻ và cổng thanh toán số**: Thiết lập cơ chế khớp nối đa chiều độc lập giữa dữ liệu thanh toán nội bộ của chuỗi và tệp sao kê quyết toán từ các tổ chức trung gian thanh toán; tự động phát hiện, gắn nhãn phân loại và cảnh báo sớm các giao dịch treo, giao dịch xuất khống hoặc sai lệch giá trị thanh toán nhằm bảo toàn tuyệt đối dòng tiền của doanh nghiệp.
-* **Thiết lập cơ chế kiểm soát chất lượng dữ liệu nhiều tầng và quy trình xử lý ngoại lệ có kiểm soát**: Tích hợp các cổng kiểm tra chất lượng dữ liệu tự động tại từng chặng xử lý để phát hiện sớm các vi phạm nghiệp vụ; áp dụng giải pháp phân luồng bản ghi lỗi vào vùng cách ly (Quarantine Zone) có bảo toàn dấu vết kiểm toán, kết hợp quy trình tương tác chuyên trách cho chuyên viên quản trị dữ liệu (Data Steward) để rà soát, hiệu chỉnh hoặc phê duyệt ngoại lệ hợp lệ một cách minh bạch mà không làm gián đoạn đường ống vận hành chung.
-
----
+Để khắc phục triệt để bốn nút thắt trên, đề tài đề xuất thiết lập nền tảng TC MART Data Lakehouse theo mô hình phân tầng Medallion kết hợp các giải pháp chuyên biệt:
+- **Hợp nhất dữ liệu tập trung**: Xây dựng kho dữ liệu hồ tích hợp toàn bộ các nguồn dữ liệu phân tán (POS, Excel, CSV, JSONL, API) về một điểm chạm duy nhất tại tầng Bronze trên MinIO, loại bỏ hoàn toàn các ốc đảo thông tin (Data Silos).
+- **Tự động hóa kiểm toán ca thu ngân**: Xây dựng bảng sự kiện `FACT_CASHIER_SHIFT` tự động tính toán số dư tiền mặt lý thuyết theo từng ca, đối chiếu với số tiền kiểm đếm thực tế và tự động gắn nhãn mức độ rủi ro thất thoát khi chênh lệch vượt ngưỡng 500.000 VNĐ.
+- **Tự động hóa đối soát chéo liên nguồn POS - Fintech**: Hiện thực hóa giải thuật Full Outer Join đối chiếu từng giao dịch theo mã tham chiếu `pos_reference_id` và giá trị `gross_amount`, tự động phân loại giao dịch thành các nhóm khớp chuẩn, lệch tiền, xung đột trạng thái hoặc giao dịch treo.
+- **Thiết lập Vùng cách ly dữ liệu lỗi (Quarantine Zone)**: Triển khai cổng kiểm định chất lượng dữ liệu (Data Quality Gate) bằng PySpark; tự động phân luồng các bản ghi vi phạm vào Quarantine Zone độc lập, kết hợp ứng dụng web Java Spring Boot cung cấp giao diện cho chuyên viên quản trị dữ liệu (Data Steward) rà soát, chỉnh sửa và phê duyệt có kiểm toán mà không làm gián đoạn đường ống chính.
 
 ### 2.2.2. Tác nhân và mô hình phân quyền theo vai trò (RBAC)
 
-Hệ thống phục vụ bốn vai trò người dùng (Actors) cùng một tác nhân hệ thống tự động:
+Hệ thống TC MART Data Lakehouse được thiết kế phục vụ bốn nhóm đối tượng tác nhân người dùng với các trách nhiệm và mục tiêu tương tác hàng ngày hoàn toàn khác nhau:
+1. **Kỹ sư dữ liệu (Data Engineer)**: Là người chịu trách nhiệm kỹ thuật vận hành toàn bộ nền tảng. Hàng ngày, kỹ sư dữ liệu theo dõi sơ đồ thực thi luồng công việc trên giao diện Apache Airflow, giám sát các tác vụ trích xuất (Extraction), làm sạch (Cleansing) và nạp kho dữ liệu (Gold Loading). Khi phát sinh sự cố nghẽn mạng, xung đột khóa tiến trình (`pipeline_lock`) hoặc tệp nguồn bị lỗi định dạng, kỹ sư dữ liệu can thiệp xử lý và kích hoạt cơ chế chạy bù (Backfilling) theo khoảng thời gian an toàn.
+2. **Chuyên viên quản trị dữ liệu (Data Steward)**: Là người đóng vai trò người giám hộ chất lượng dữ liệu. Hàng ngày, Data Steward đăng nhập vào cổng web ứng dụng Java Spring Boot, theo dõi bảng điều khiển danh mục các bản ghi bị bắt lỗi và cách ly tại Quarantine Zone. Data Steward tra cứu nguyên nhân vi phạm, đối chiếu với chứng từ giấy/hóa đơn gốc, thực hiện chỉnh sửa dữ liệu số học hoặc phê duyệt bỏ qua cảnh báo (Ignore Rule) kèm lý do giải trình nghiệp vụ có lưu vết kiểm toán (Audit Trail).
+3. **Kế toán kiểm toán & Quản lý cửa hàng (Auditor / Store Manager)**: Là nhóm người dùng nghiệp vụ chuyên trách kiểm soát rủi ro tài chính. Quản lý cửa hàng sử dụng báo cáo đối soát ca thu ngân để xác minh chênh lệch tiền mặt cuối ca của từng nhân viên; trong khi Kiểm toán viên nội bộ khai thác báo cáo đối soát liên nguồn POS - Fintech để phát hiện các giao dịch treo, xử lý hoàn tiền cho khách hàng hoặc gửi yêu cầu tra soát sang ngân hàng/đối tác thanh toán.
+4. **Chuyên viên phân tích kinh doanh (Business Analyst)**: Là người dùng cuối khai thác giá trị dữ liệu. Business Analyst thực thi các câu truy vấn phân tích đa chiều trực tiếp trên cơ sở dữ liệu hướng cột ClickHouse và thiết kế các bảng điều khiển trực quan (Dashboard) trên Apache Superset nhằm theo dõi biến động doanh thu, hiệu quả chương trình khuyến mãi, vòng quay tồn kho và chân dung hành vi khách hàng.
 
-1. **Kỹ sư dữ liệu (Data Engineer)**: Chịu trách nhiệm thiết lập hạ tầng, cấu hình tham số cụm tính toán Spark, định nghĩa lịch trình và cơ chế khóa tiến trình (`pipeline_lock`) trên Apache Airflow, giám sát tài nguyên Docker container và triển khai các tệp DDL tại tầng Gold (ClickHouse).
-2. **Chuyên viên quản trị dữ liệu (Data Steward)**: Trực tiếp tương tác với cổng web Java Spring Boot, theo dõi các bản ghi vi phạm chất lượng dữ liệu tại vùng Quarantine, thực hiện rà soát căn cứ, chỉnh sửa thông tin, phê duyệt cho phép bỏ qua rule cảnh báo (`Ignore Rule`) hoặc đánh dấu hủy bỏ bản ghi rác.
-3. **Quản lý cửa hàng và Kế toán kiểm toán (Store Manager / Auditor)**: Theo dõi báo cáo kiểm toán chênh lệch tiền mặt ca thu ngân (Cash Variance), đối soát công nợ nhà cung cấp theo chỉ số SLA giao hàng tại kho, và kiểm tra các giao dịch bất thường về tỷ giá quy đổi ngoại tệ.
-4. **Nhà phân tích kinh doanh và Ban lãnh đạo (Business Analyst / Executive)**: Khai thác các bảng thông tin phân tích trực quan (Dashboards) trên Apache Superset, theo dõi các chỉ số KPI: doanh thu trên mỗi mét vuông sàn bán lẻ, tốc độ luân chuyển hàng tồn kho, tỷ lệ hao hụt và phân khúc chân dung khách hàng 360 độ.
-5. **Tác nhân tự động hóa (System Orchestrator - Apache Airflow & Soda Core)**: Tác nhân nền tảng tự động kích hoạt các đường ống dữ liệu, trích xuất dữ liệu thô, thực thi bộ kiểm tra chất lượng dữ liệu và kích hoạt cơ chế Staging Table Swap sang ClickHouse.
-
-```mermaid
-flowchart TD
-    subgraph Actors ["CÁC VAI TRÒ NGƯỜI DÙNG (ACTORS)"]
-        DE["Kỹ sư dữ liệu (Data Engineer)"]
-        DS["Chuyên viên quản trị dữ liệu (Data Steward)"]
-        AUD["Quản lý & Kế toán kiểm toán (Auditor)"]
-        BA["Nhà phân tích kinh doanh (Business Analyst)"]
-    end
-
-    subgraph Layer1 ["TẦNG 1: XÁC THỰC DANH TÍNH (AUTHENTICATION)"]
-        AUTH["Xác thực tập trung qua JWT / Token phiên làm việc\nKiểm tra trạng thái tài khoản đang hoạt động"]
-    end
-
-    subgraph Layer2 ["TẦNG 2: PHÂN ĐỊNH PHẠM VI DỮ LIỆU (DATA SCOPE)"]
-        SCOPE["Phân định chi nhánh cửa hàng (Store Scope)\nPhân định vùng dữ liệu (Bronze / Silver / Gold / Quarantine)"]
-    end
-
-    subgraph Layer3 ["TẦNG 3: KIỂM SOÁT VAI TRÒ CHỨC NĂNG (RBAC PRIVILEGES)"]
-        R_DE["Data Engineer:\n- Toàn quyền DDL / DML hạ tầng\n- Quản trị DAGs Airflow & Pipeline Lock"]
-        R_DS["Data Steward:\n- Tra cứu bản ghi lỗi tại Quarantine\n- Sửa dữ liệu & Duyệt gán cờ Ignore Rule"]
-        R_AUD["Auditor / Manager:\n- Kiểm toán lệch két tiền mặt ca thu ngân\n- Đối soát giao dịch ví điện tử & SLA kho"]
-        R_BA["Business Analyst:\n- Truy vấn dữ liệu tầng Gold (ClickHouse)\n- Khai thác Dashboards trên Apache Superset"]
-    end
-
-    subgraph Layer4 ["TẦNG 4: RÀNG BUỘC TOÀN VẸN TRẠNG THÁI (STATE INTEGRITY)"]
-        STATE["Chỉ cho phép hiệu chỉnh/phê duyệt khi bản ghi ở trạng thái PENDING\nBảo toàn dấu vết lịch sử kiểm toán vĩnh viễn (Audit Trail)"]
-    end
-
-    Actors --> Layer1
-    Layer1 --> Layer2
-    Layer2 --> Layer3
-    Layer3 --> Layer4
-```
+Mô hình kiểm soát truy cập và thao tác dữ liệu được thiết kế theo cấu trúc bốn tầng bảo mật chặt chẽ:
 
 #### Hình 2.3: Sơ đồ kiểm soát phân quyền hệ thống 4 tầng
 
----
+Sơ đồ Hình 2.3 định hình rõ ràng bốn tầng kiểm soát an ninh:
+- **Tầng 1 - Xác thực danh tính tập trung (Authentication)**: Đảm bảo toàn bộ người dùng và hệ thống ngoại vi khi kết nối vào nền tảng đều phải xác minh danh tính thông qua tài khoản cá nhân, cơ chế mã thông báo bảo mật (JWT) hoặc chứng thực dịch vụ nội bộ.
+- **Tầng 2 - Kiểm soát phạm vi dữ liệu (Data Scope Boundaries)**: Thiết lập phân vùng truy cập theo ranh giới tổ chức. Quản lý chi nhánh chỉ được phép truy xuất dữ liệu thuộc phạm vi cửa hàng mình quản lý, trong khi các chuyên viên phân tích tại trụ sở chính và ban kiểm toán nội bộ được cấp quyền xem dữ liệu tổng hợp toàn chuỗi.
+- **Tầng 3 - Phân quyền theo vai trò (Role-Based Access Control - RBAC)**: Phân định rành mạch các quyền xem (Read), chỉnh sửa (Edit), phê duyệt (Approve) và điều phối hệ thống (Execute) cho từng nhóm tác nhân, ngăn chặn triệt để hành vi thao tác vượt thẩm quyền.
+- **Tầng 4 - Kiểm soát trạng thái nghiệp vụ & Dấu vết kiểm toán (Audit Trail)**: Mọi thao tác sửa đổi hoặc phê duyệt dữ liệu tại vùng cách ly đều phải thỏa mãn điều kiện trạng thái bản ghi (chỉ bản ghi ở trạng thái `PENDING` mới được chỉnh sửa) và toàn bộ lịch sử thao tác (người sửa, thời điểm, nội dung sửa, lý do) đều được ghi nhận vĩnh viễn vào nhật ký kiểm toán.
+
+Chi tiết ma trận phân quyền theo vai trò được quy định cụ thể như sau:
+
+| Vai trò người dùng | Tầng dữ liệu truy cập | Quyền thao tác tại Quarantine | Quyền truy vấn ClickHouse Gold | Quyền điều phối Airflow |
+|---|---|---|---|---|
+| **Data Engineer** | Toàn quyền Bronze, Silver, Gold | Giám sát hạ tầng lưu trữ MinIO | Toàn quyền DDL & DML | Kích hoạt, tạm dừng, chạy bù DAG |
+| **Data Steward** | Silver (Đọc), Quarantine (Toàn quyền) | Xem, sửa, duyệt Ignore, hủy Discard | Chỉ đọc bảng kiểm định chất lượng | Không có quyền truy cập |
+| **Auditor / Store Manager** | Gold (Xem theo chi nhánh) | Chỉ xem báo cáo tổng hợp vi phạm | Đọc FACT_CASHIER_SHIFT, FACT_PAYMENT | Không có quyền truy cập |
+| **Business Analyst** | Gold (Toàn chuỗi) | Không có quyền truy cập | Toàn quyền đọc Dimensions & Facts | Không có quyền truy cập |
 
 ### 2.2.3. Sơ đồ phân cấp chức năng (BFD - Business Function Diagram)
 
-Toàn bộ hệ thống TC MART Data Lakehouse được phân rã thành năm khối chức năng nghiệp vụ trọng tâm:
-
-```mermaid
-graph TD
-    ROOT["HỆ THỐNG TC MART DATA LAKEHOUSE"]
-
-    F1["1. Thu Thập & Ingestion Đa Nguồn"]
-    F2["2. Xử Lý & Làm Sạch (Silver Zone)"]
-    F3["3. Quản Trị Chất Lượng & Cách Ly Lỗi"]
-    F4["4. Kho Dữ Liệu Phân Tích (Gold Zone)"]
-    F5["5. Điều Phối & Phục Vụ Phân Tích"]
-
-    ROOT --> F1
-    ROOT --> F2
-    ROOT --> F3
-    ROOT --> F4
-    ROOT --> F5
-
-    F1 --> F11["1.1 Trích xuất POS 16 bảng (Full/CDC)"]
-    F1 --> F12["1.2 Thu thập chứng từ kho GRN (Excel/CSV)"]
-    F1 --> F13["1.3 Nhận luồng sự kiện TMĐT (JSONL)"]
-    F1 --> F14["1.4 Thu thập sao kê đối soát Fintech"]
-    F1 --> F15["1.5 Gọi REST API tỷ giá & thời tiết"]
-
-    F2 --> F21["2.1 Khử trùng lặp & ép kiểu lược đồ"]
-    F2 --> F22["2.2 Chuẩn hóa số điện thoại & địa chỉ"]
-    F2 --> F23["2.3 Giải nén JSON lồng đơn hàng online"]
-    F2 --> F24["2.4 Đối soát chéo đơn hàng & cổng ví"]
-    F2 --> F25["2.5 Tính toán SCD Type 2 bằng mã băm dòng"]
-
-    F3 --> F31["3.1 Kiểm tra quy tắc Soda Core (DQ Gate)"]
-    F3 --> F32["3.2 Phân luồng & gắn nhãn mã lỗi tự động"]
-    F3 --> F33["3.3 Cổng tương tác Java Data Steward UI"]
-    F3 --> F34["3.4 Phê duyệt & gán nhãn bỏ qua rule (Ignore)"]
-    F3 --> F35["3.5 Tự động hết hạn (Expire) & hủy lỗi thời"]
-
-    F4 --> F41["4.1 Quản trị 7 bảng chiều (Dims SCD2)"]
-    F4 --> F42["4.2 Nạp 5 bảng sự kiện (Fact Tables)"]
-    F4 --> F43["4.3 Xây dựng bảng Customer 360"]
-    F4 --> F44["4.4 Cơ chế Staging Table Swap lũy đẳng"]
-
-    F5 --> F51["5.1 Báo cáo doanh thu & hiệu suất sàn"]
-    F5 --> F52["5.2 Kiểm toán chênh lệch két ca thu ngân"]
-    F5 --> F53["5.3 Đối soát chéo đơn hàng POS vs Fintech"]
-    F5 --> F54["5.4 Giám sát tỷ lệ giao hàng SLA kho"]
-```
+Cấu trúc chức năng của hệ thống TC MART Data Lakehouse được phân rã theo trách nhiệm nghiệp vụ và các giai đoạn xử lý dữ liệu, tách biệt hoàn toàn khỏi các tác vụ kiểm thử hoặc kịch bản demo:
 
 #### Hình 2.4: Sơ đồ phân cấp chức năng (BFD) của hệ thống TC MART Data Lakehouse
 
----
+Phân tích sâu cấu trúc phân rã trong Hình 2.4 cho thấy hệ thống được tổ chức thành năm phân hệ chức năng cấp một, phối hợp nhịp nhàng theo chu trình khép kín:
+- **Phân hệ 1.0 - Thu thập dữ liệu đa nguồn (Data Ingestion)**: Chịu trách nhiệm kết nối và tiếp nhận dữ liệu từ các hệ thống tác nghiệp. Bao gồm chức năng trích xuất tăng trưởng dữ liệu POS qua kết nối JDBC theo cơ chế Watermark; tiếp nhận chứng từ kho vận Excel (GRN) qua giao diện tệp; thu thập tệp sao kê Fintech và biên bản kiểm kê kho CSV; và nạp dữ liệu thô nguyên bản (Raw Data) vào các khoang lưu trữ Bronze Zone trên MinIO.
+- **Phân hệ 2.0 - Kiểm soát chất lượng và Chuẩn hóa (Quality & Cleansing)**: Chịu trách nhiệm thẩm định tính hợp lệ của dữ liệu. Bao gồm việc thực thi các quy tắc kiểm tra lược đồ (Schema Validation); kiểm định tính hợp lệ số học và ràng buộc nghiệp vụ (Data Quality Rules); phân luồng các bản ghi lỗi sang vùng cách ly; đồng thời xử lý chuẩn hóa định dạng, khử trùng lặp và cập nhật lịch sử biến động SCD Type 2 cho các chiều dữ liệu tại tầng Silver.
+- **Phân hệ 3.0 - Quản trị dữ liệu ngoại lệ (Data Stewardship)**: Cung cấp giao diện trực quan cho chuyên viên quản trị dữ liệu. Bao gồm các chức năng duyệt danh mục bản ghi cách ly theo mã vi phạm; kiểm tra ngữ cảnh lỗi; cho phép chỉnh sửa dữ liệu sai sót; phê duyệt cưỡng bức bỏ qua rule cảnh báo (Force Approve); và đánh dấu hủy bỏ các bản ghi rác không thể khắc phục.
+- **Phân hệ 4.0 - Xây dựng kho dữ liệu phân tích tầng Gold**: Chịu trách nhiệm mô hình hóa và công bố dữ liệu. Bao gồm chức năng dựng các bảng chiều Dimension; tổng hợp và tính toán các chỉ số cho năm bảng sự kiện Fact theo mô hình Galaxy Schema; thực hiện cơ chế nạp bảng tạm Staging và hoán đổi bảng (Atomic Table Swap) an toàn trên ClickHouse; đồng thời thực thi thuật toán hợp nhất dữ liệu khách hàng đa kênh Customer 360.
+- **Phân hệ 5.0 - Báo cáo và Phân tích quản trị (Reporting & Analytics)**: Cung cấp các số đo phục vụ kinh doanh, bao gồm báo cáo doanh thu bán lẻ đa kênh; báo cáo đối soát chênh lệch ca thu ngân; báo cáo đối soát chéo cổng thanh toán; báo cáo kiểm toán tỷ giá; và báo cáo hiệu quả giao nhận SLA của nhà cung cấp.
 
 ### 2.2.4. Sơ đồ Use Case tổng quát và các sơ đồ phân hệ chi tiết
 
 #### a) Sơ đồ Use Case tổng quát
-
-```mermaid
-flowchart LR
-    subgraph SystemBoundary ["HỆ THỐNG TC MART DATA LAKEHOUSE"]
-        UC_PIPE(["Quản lý & Giám sát Pipelines"])
-        UC_RUN(["Kích hoạt luồng nạp hàng ngày"])
-        UC_DQ(["Tra cứu & Xử lý bản ghi cách ly"])
-        UC_IGNORE(["Phê duyệt & Bỏ qua rule vi phạm"])
-        UC_CASH(["Kiểm toán chênh lệch két tiền mặt"])
-        UC_RECON(["Đối soát chéo POS và Fintech"])
-        UC_SLA(["Đánh giá chỉ số SLA kho vận"])
-        UC_BI(["Khai thác Dashboard chỉ số kinh doanh"])
-        UC_C360(["Truy vấn hợp nhất Customer 360"])
-    end
-
-    DE["Data Engineer"] --- UC_PIPE
-    SYS["Airflow Scheduler"] --- UC_RUN
-    DS["Data Steward"] --- UC_DQ
-    DS --- UC_IGNORE
-    AUD["Auditor / Manager"] --- UC_CASH
-    AUD --- UC_RECON
-    AUD --- UC_SLA
-    BA["Business Analyst"] --- UC_BI
-    BA --- UC_C360
-
-    style SystemBoundary fill:#FFFFFF,stroke:#1B365D,stroke-width:2px
-```
+Sơ đồ Use Case tổng quát phản ánh ranh giới hệ thống toàn diện, thể hiện các mục tiêu tương tác chính giữa bốn nhóm tác nhân người dùng với nền tảng Data Lakehouse:
 
 #### Hình 2.5: Sơ đồ Use Case tổng quát của hệ thống
 
----
+Phân tích Hình 2.5 cho thấy ranh giới hệ thống (System Boundary) bao bọc toàn bộ các chức năng cốt lõi. Kỹ sư dữ liệu tương tác với nhóm chức năng vận hành pipeline và nạp dữ liệu; Data Steward làm chủ nhóm chức năng rà soát và khắc phục dữ liệu cách ly; Quản lý cửa hàng và Kế toán kiểm toán khai thác các Use Case đối soát tài chính ca thu ngân và đối soát cổng thanh toán; trong khi Business Analyst khai thác các Use Case phân tích doanh thu và hành vi khách hàng. Các tiến trình chạy định kỳ tự động hóa đóng vai trò tác nhân thời gian kích hoạt các luồng xử lý nội bộ.
 
-#### b) Sơ đồ Use Case chi tiết: Phân hệ Ingestion & Vận hành dữ liệu
-
-```mermaid
-flowchart LR
-    subgraph IngestionBoundary ["PHÂN HỆ INGESTION & VẬN HÀNH DỮ LIỆU"]
-        UC101(["Trích xuất SQL Server POS (16 bảng)"])
-        UC102(["Thu thập chứng từ GRN kho vận"])
-        UC103(["Ingest sự kiện TMĐT JSONL"])
-        UC104(["Kéo sao kê đối soát Fintech"])
-        UC105(["Gọi REST API tỷ giá ngoại tệ"])
-        UC106(["Kiểm tra Checksum tệp nguồn"])
-        UC107(["Ghi nhận Raw Parquet vào MinIO"])
-        
-        UC101 -.->|include| UC107
-        UC102 -.->|include| UC106
-        UC102 -.->|include| UC107
-        UC103 -.->|include| UC107
-        UC104 -.->|include| UC107
-        UC105 -.->|include| UC107
-    end
-
-    SYS["Airflow Scheduler"] --- UC101
-    SYS --- UC102
-    SYS --- UC103
-    SYS --- UC104
-    SYS --- UC105
-    DE["Data Engineer"] --- UC106
-
-    style IngestionBoundary fill:#FFFFFF,stroke:#1B365D,stroke-width:2px
-```
+#### b) Phân hệ Ingestion & Vận hành dữ liệu
+Phân hệ Ingestion mô tả chi tiết các tác vụ do Kỹ sư dữ liệu điều phối và giám sát:
 
 #### Hình 2.6: Sơ đồ Use Case chi tiết: Phân hệ Ingestion & Vận hành dữ liệu
 
----
+Phân tích Hình 2.6 thể hiện quy trình thu thập dữ liệu tự động theo lô hàng ngày: Tác nhân lập lịch Airflow kích hoạt Use Case nạp dữ liệu POS tăng trưởng (`UC01`), trong đó bao gồm quan hệ `<<include>>` với tác vụ chiếm dụng khóa tiến trình lũy đẳng (`pipeline_lock`) để chống chạy đan xen; tiếp theo là tác vụ trích xuất dữ liệu thay đổi và lưu dữ liệu thô vào Bronze Zone dạng Parquet. Khi có sự cố hỏng tệp hoặc mất kết nối, hệ thống kích hoạt quan hệ `<<extend>>` ghi nhận cảnh báo và hỗ trợ Kỹ sư dữ liệu kích hoạt tiến trình chạy bù dữ liệu lịch sử (Backfill).
 
-#### c) Sơ đồ Use Case chi tiết: Phân hệ Quản trị chất lượng & Cách ly lỗi (Data Steward)
-
-```mermaid
-flowchart LR
-    subgraph DQBoundary ["PHÂN HỆ QUẢN TRỊ CHẤT LƯỢNG & VÙNG CÁCH LY"]
-        UC201(["Quét quy tắc Soda Core DQ"])
-        UC202(["Bóc tách bản ghi vi phạm sang Quarantine"])
-        UC203(["Tra cứu & lọc bản ghi theo mã lỗi"])
-        UC204(["Chỉnh sửa dữ liệu trực tiếp trên UI"])
-        UC205(["Phê duyệt & Gán nhãn Ignore Rule"])
-        UC206(["Từ chối & Đánh dấu bản ghi rác"])
-        UC207(["Tự động chuyển OUTDATED khi có bản ghi mới"])
-        UC208(["Tự động chuyển EXPIRED sau 30 ngày"])
-        UC209(["Đẩy lại bản ghi vào hàng đợi nạp lại"])
-
-        UC201 -.->|extend| UC202
-        UC204 -.->|include| UC205
-        UC205 -.->|include| UC209
-    end
-
-    SPARK["PySpark DQ Engine"] --- UC201
-    SPARK --- UC207
-    SPARK --- UC208
-    DS["Data Steward"] --- UC203
-    DS --- UC204
-    DS --- UC205
-    DS --- UC206
-
-    style DQBoundary fill:#FFFFFF,stroke:#1B365D,stroke-width:2px
-```
+#### c) Phân hệ Quản trị chất lượng & Cách ly lỗi
+Phân hệ Quản trị chất lượng mô tả luồng kiểm soát chất lượng và tương tác nghiệp vụ của Data Steward:
 
 #### Hình 2.7: Sơ đồ Use Case chi tiết: Phân hệ Quản trị chất lượng & Cách ly lỗi
 
----
+Phân tích Hình 2.7 cho thấy sự tách biệt rõ ràng giữa tiến trình kiểm tra tự động và hành động của con người: Động cơ PySpark tự động chạy bộ quy tắc kiểm tra DQ (`Check Data Quality`). Khi phát hiện bản ghi vi phạm, hệ thống kích hoạt nhánh mở rộng `<<extend>>` chuyển hướng bản ghi vào Vùng cách ly (`Quarantine Store`) với trạng thái `PENDING`. Data Steward đăng nhập hệ thống, tra cứu vi phạm (`UC03`) và có thể thực hiện ba nhánh hành động độc lập: Lưu bản sửa dữ liệu (`Remediate Data`), Duyệt bỏ qua cảnh báo (`Ignore Rule`), hoặc Hủy bỏ bản ghi (`Discard Record`). **Lưu ý thiết kế then chốt**: Việc lưu bản sửa không làm bản ghi tự động nạp vào Silver, mà bản sửa sẽ được pipeline Spark nạp lại và tái kiểm định trong phiên chạy kế tiếp.
 
 ### 2.2.5. Các đặc tả Use Case nghiệp vụ trọng tâm
 
-Nhằm làm rõ quy trình tương tác và xử lý dữ liệu, hệ thống đặc tả chi tiết bốn use case kỹ thuật tiêu biểu:
+Nhằm làm rõ quy trình tương tác và xử lý dữ liệu, hệ thống thiết lập bốn kịch bản đặc tả chi tiết cho các Use Case quan trọng nhất:
 
 #### Bảng 2.5: Đặc tả use case UC01 – Trích xuất và nạp dữ liệu tăng trưởng hàng ngày
-| Thuộc tính | Nội dung đặc tả |
-| :--- | :--- |
-| **Mã Use Case** | **UC01** |
-| **Tên Use Case** | Trích xuất và nạp dữ liệu tăng trưởng hàng ngày (Daily Incremental Pipeline) |
-| **Tác nhân** | Tác nhân hệ thống (Apache Airflow Scheduler), Kỹ sư dữ liệu (giám sát) |
-| **Mô tả** | Tự động hóa việc trích xuất các giao dịch mới phát sinh trong ngày từ SQL Server POS, chuyển đổi tại Silver và nạp vào ClickHouse Gold. |
-| **Tiền điều kiện** | Dịch vụ SQL Server, MinIO, ClickHouse và Airflow đang ở trạng thái hoạt động; khóa `pipeline_lock` khả dụng. |
-| **Luồng sự kiện chính** | **Bước 1**: Airflow Scheduler kích hoạt tác vụ theo lịch định kỳ hàng ngày vào lúc 01:00 sáng. |
-| | **Bước 2**: Hệ thống kiểm tra và chiếm dụng khóa tiến trình độc quyền `/tmp/tcmart_pos_pipeline.lock`. |
-| | **Bước 3**: Trích xuất các bản ghi thay đổi (CDC) theo ngày `run_date` và ghi vào Bronze Zone dạng Parquet. |
-| | **Bước 4**: PySpark đọc dữ liệu Bronze, thực hiện làm sạch và chạy các quy tắc Soda Core DQ. |
-| | **Bước 5**: Các bản ghi lỗi được phân luồng sang Quarantine Store; các bản ghi đạt chuẩn được nạp vào Silver. |
-| | **Bước 6**: Xử lý cập nhật biến động SCD Type 2 cho các Dimensions và nạp Fact Sales vào bảng tạm Staging. |
-| | **Bước 7**: Thực thi hoán đổi bảng tạm (Table Swap) sang bảng Gold chính thức trên ClickHouse. |
-| | **Bước 8**: Giải phóng `pipeline_lock`, ghi nhận nhật ký hoàn thành và gửi callback thông báo. |
-| **Luồng thay thế** | **Trường hợp 2a**: Khóa `pipeline_lock` đang bị chiếm bởi một tiến trình khác: Hệ thống từ chối chạy đan xen, Airflow đưa tác vụ vào hàng đợi thử lại sau 5 phút. |
-| | **Trường hợp 4a**: Tệp nguồn bị hỏng cấu trúc (Corrupted Parquet): Hệ thống cảnh báo, ghi log lỗi và dừng tác vụ nạp. |
-| **Hậu điều kiện** | Dữ liệu giao dịch ngày mới được cập nhật an toàn vào tầng Gold; không có hiện tượng trùng lặp dữ liệu (Idempotent). |
 
----
+| Thuộc tính | Nội dung đặc tả chi tiết |
+|---|---|
+| **Mã Use Case** | **UC01** |
+| **Tên Use Case** | Trích xuất và nạp dữ liệu tăng trưởng POS hàng ngày (Incremental Ingestion) |
+| **Mục tiêu nghiệp vụ** | Tự động hóa việc trích xuất các đơn hàng và giao dịch mới phát sinh trong ngày từ SQL Server POS, làm sạch tại Silver và nạp an toàn vào ClickHouse Gold. |
+| **Tác nhân chính** | Tác nhân hệ thống (Apache Airflow Scheduler), Kỹ sư dữ liệu (giám sát) |
+| **Kích hoạt** | Lập lịch định kỳ `@daily` vào lúc 01:00 sáng hàng ngày |
+| **Tiền điều kiện** | SQL Server, MinIO, Spark và ClickHouse đang hoạt động; khóa `pipeline_lock` không bị chiếm dụng. |
+| **Dữ liệu đầu vào** | Bảng `Orders`, `OrderDetail`, `OrderPayment` tại `retail_pos_db` theo ngày `run_date`. |
+| **Luồng sự kiện chính** | **Bước 1**: Airflow kích hoạt tác vụ chạy script điều phối `RunPosPipeline.py`. |
+| | **Bước 2**: Hệ thống kiểm tra và chiếm dụng khóa tệp độc quyền `/tmp/tcmart_pos_pipeline.lock`. |
+| | **Bước 3**: PySpark kết nối SQL Server qua JDBC, trích xuất dữ liệu tăng trưởng theo mốc thời gian và ghi thành các tệp Parquet tại phân vùng `bronze/pos/run_date/`. |
+| | **Bước 4**: PySpark đọc dữ liệu Bronze, thực hiện làm sạch, chuẩn hóa kiểu dữ liệu và kiểm định qua cổng Data Quality Gate. |
+| | **Bước 5**: Các bản ghi vi phạm được ghi vào khoang lưu trữ `Quarantine Store`; các bản ghi đạt chuẩn được nạp vào Silver. |
+| | **Bước 6**: Xử lý biến động SCD Type 2 cho các Dimensions và nạp Fact Sales vào bảng tạm Staging trên ClickHouse. |
+| | **Bước 7**: Thực thi lệnh hoán đổi bảng tạm `EXCHANGE TABLES` sang bảng Gold chính thức. |
+| | **Bước 8**: Giải phóng khóa `pipeline_lock`, ghi nhận nhật ký thành công và gửi thông báo hoàn tất. |
+| **Luồng thay thế** | **Trường hợp 2a (Khóa bận)**: Khóa đang bị chiếm bởi một phiên chạy khác: Hệ thống từ chối chạy đan xen, Airflow đưa tác vụ vào hàng đợi thử lại sau 5 phút. |
+| | **Trường hợp 4a (Lỗi tệp nguồn)**: Tệp nguồn Parquet bị hỏng: Hệ thống phát cảnh báo, dừng tiến trình và giữ nguyên trạng thái dữ liệu Gold hiện tại. |
+| **Dữ liệu đầu ra** | Dữ liệu giao dịch ngày mới được cập nhật vào ClickHouse; nhật ký thực thi được ghi nhận đầy đủ. |
+| **Hậu điều kiện** | Dữ liệu tầng Gold phản ánh đầy đủ doanh thu ngày mới; tính lũy đẳng (Idempotency) được bảo toàn tuyệt đối. |
 
 #### Bảng 2.6: Đặc tả use case UC02 – Đối soát chênh lệch ca thu ngân (Cash Variance Audit)
-| Thuộc tính | Nội dung đặc tả |
-| :--- | :--- |
-| **Mã Use Case** | **UC02** |
-| **Tên Use Case** | Kiểm toán chênh lệch tiền mặt ca thu ngân (Cashier Shift Variance Audit) |
-| **Tác nhân** | Quản lý cửa hàng, Kế toán kiểm toán (Auditor) |
-| **Mô tả** | Tự động tính toán số tiền mặt lý thuyết theo hệ thống, đối chiếu với số tiền mặt kiểm đếm thực tế của nhân viên thu ngân và gắn nhãn mức độ rủi ro thất thoát. |
-| **Tiền điều kiện** | Ca thu ngân đã thực hiện đóng ca và nhập số tiền mặt kiểm đếm cuối ca vào cơ sở dữ liệu nguồn. |
-| **Luồng sự kiện chính** | **Bước 1**: Tiến trình kiểm toán PySpark quét bảng `CashierShift` và bảng chi tiết thanh toán `OrderPayment`. |
-| | **Bước 2**: Tính tổng tiền mặt thu vào: $Total\_Cash\_In = \sum (	ext{Thanh toán tiền mặt trong ca})$. |
-| | **Bước 3**: Tính tổng tiền hoàn trả khách: $Total\_Cash\_Refund = \sum (	ext{Hoàn tiền mặt trong ca})$. |
-| | **Bước 4**: Xác định tiền mặt hệ thống: $System\_Cash = Cash\_Opening + Total\_Cash\_In - Total\_Cash\_Refund$. |
-| | **Bước 5**: Tính toán chênh lệch kiểm toán: $Variance = Actual\_Cash\_Closing - System\_Cash$. |
-| | **Bước 6**: Gắn cờ phân loại: Cân đối ($Variance = 0$); Thừa tiền mặt ($Variance > 0$); Thất thoát tiền mặt ($Variance < 0$). |
-| | **Bước 7**: Ghi nhận kết quả vào bảng sự kiện `FACT_CASHIER_SHIFT` phục vụ hiển thị trên Superset. |
-| **Luồng thay thế** | **Trường hợp 5a**: Mức độ thiếu hụt vượt quá ngưỡng trọng yếu (> 500,000 VND): Hệ thống tự động kích hoạt cảnh báo bất thường và đẩy vào bảng theo dõi rủi ro kiểm toán nội bộ. |
-| **Hậu điều kiện** | Mọi ca thu ngân đều được đối soát minh bạch; ban quản lý có đủ bằng chứng quy trách nhiệm vật chất. |
 
----
+| Thuộc tính | Nội dung đặc tả chi tiết |
+|---|---|
+| **Mã Use Case** | **UC02** |
+| **Tên Use Case** | Đối soát chênh lệch tiền mặt ca thu ngân (Cash Variance Audit) |
+| **Mục tiêu nghiệp vụ** | Tự động tính toán số tiền mặt lý thuyết trong két theo dữ liệu hóa đơn, đối chiếu với số tiền kiểm đếm thực tế của nhân viên thu ngân và gắn nhãn mức độ rủi ro thất thoát tài chính. |
+| **Tác nhân chính** | Quản lý cửa hàng, Kế toán kiểm toán (Auditor) |
+| **Kích hoạt** | Nhân viên thu ngân thực hiện đóng ca trên máy POS và chốt số tiền mặt kiểm đếm cuối ca. |
+| **Tiền điều kiện** | Ca làm việc đã hoàn thành đóng ca; dữ liệu `CashierShift` và `OrderPayment` đã được nạp lên hồ dữ liệu. |
+| **Dữ liệu đầu vào** | `opening_cash`, `closing_cash_actual`, danh sách các khoản thanh toán bằng `CASH` thuộc ca. |
+| **Luồng sự kiện chính** | **Bước 1**: Động cơ dữ liệu truy vấn toàn bộ các khoản thanh toán tiền mặt thành công thuộc phiên ca làm việc. |
+| | **Bước 2**: Tính toán tổng tiền mặt thu bán hàng trong ca: `cash_sales_gross = SUM(tender_amount_vnd)`. |
+| | **Bước 3**: Tính toán số tiền mặt lý thuyết cuối ca: `expected_cash = opening_cash + cash_sales_gross - cash_refund`. |
+| | **Bước 4**: Xác định giá trị chênh lệch tiền két: `variance_amount = closing_cash_actual - expected_cash`. |
+| | **Bước 5**: Đối chiếu `variance_amount` với các ngưỡng dung sai kiểm toán để phân loại trạng thái rủi ro. |
+| | **Bước 6**: Ghi nhận kết quả vào bảng sự kiện `FACT_CASHIER_SHIFT` và hiển thị lên bảng điều khiển kiểm toán. |
+| **Luồng thay thế** | **Trường hợp 5a (Chênh lệch trọng yếu)**: Nếu `variance_amount < -500,000 VND`: Gắn cờ cảnh báo `RISK_HIGH_SHORTAGE`, gửi thông báo tức thời tới Quản lý cửa hàng và Kế toán trưởng để lập biên bản làm việc với thu ngân. |
+| | **Trường hợp 5b (Dôi dư bất thường)**: Nếu `variance_amount > +200,000 VND`: Gắn cờ `RISK_SURPLUS` để kiểm tra khả năng thu ngân quên quét mã hàng của khách. |
+| **Dữ liệu đầu ra** | Bản ghi đối soát ca trong `FACT_CASHIER_SHIFT` với đầy đủ số tiền thực tế, tiền lý thuyết, độ lệch và nhãn cảnh báo. |
+| **Hậu điều kiện** | Biên bản đối soát ca được lưu trữ phục vụ đối trừ lương hoặc truy thu tài chính cuối tháng. |
 
 #### Bảng 2.7: Đặc tả use case UC03 – Xử lý và phê duyệt dữ liệu cách ly (Data Steward Remediation)
-| Thuộc tính | Nội dung đặc tả |
-| :--- | :--- |
-| **Mã Use Case** | **UC03** |
-| **Tên Use Case** | Phê duyệt và xử lý dữ liệu tại vùng cách ly (Quarantine Remediation) |
-| **Tác nhân** | Chuyên viên quản trị dữ liệu (Data Steward) |
-| **Mô tả** | Chuyên viên truy cập cổng Java Spring Boot để tra cứu bản ghi bị lỗi, xác minh nghiệp vụ, sửa lỗi hoặc gán cờ bỏ qua quy tắc kiểm tra để đưa bản ghi trở lại đường ống xử lý. |
-| **Tiền điều kiện** | Bản ghi lỗi đang ở trạng thái `PENDING` trong kho lưu trữ `QuarantineStore`. |
-| **Luồng sự kiện chính** | **Bước 1**: Chuyên viên đăng nhập vào ứng dụng web Data Steward UI (`http://localhost:8000`). |
-| | **Bước 2**: Lọc danh sách bản ghi lỗi theo mã lỗi (ví dụ: `ERR_INVALID_RANGE`, `ERR_FX_ANOMALY`) hoặc theo ngày phát sinh. |
-| | **Bước 3**: Chọn xem chi tiết một bản ghi: hệ thống hiển thị dữ liệu gốc, thông điệp lỗi và mã quy tắc bị vi phạm. |
-| | **Bước 4**: Chuyên viên phân tích nghiệp vụ: nếu dữ liệu bị sai thì chỉnh sửa trực tiếp giá trị trên giao diện và bấm Cập nhật; nếu dữ liệu thực tế đúng thì bấm Duyệt và Bỏ qua quy tắc (`Ignore Rule`). |
-| | **Bước 5**: Hệ thống cập nhật trạng thái bản ghi thành `APPROVED`, gắn danh sách quy tắc cần bỏ qua và đưa bản ghi vào hàng đợi tái xử lý. |
-| | **Bước 6**: Ở chu kỳ ETL tiếp theo, PySpark đọc lại bản ghi đã duyệt, bỏ qua các quy tắc được miễn trừ và nạp vào Silver. |
-| **Luồng thay thế** | **Trường hợp 4a**: Bản ghi là dữ liệu rác không thể khắc phục: Chuyên viên bấm Từ chối (`REJECTED`) kèm ghi chú lý do giải trình. |
-| | **Trường hợp 4b**: Nguồn phát sinh bản ghi mới: Hệ thống tự động đánh dấu bản ghi cũ trong Quarantine là `OUTDATED`. |
-| | **Trường hợp 4c**: Bản ghi tồn tại quá 30 ngày không ai xử lý: Hệ thống tự động chuyển sang trạng thái hết hạn `EXPIRED`. |
-| **Hậu điều kiện** | Bản ghi lỗi được giải phóng khỏi vùng cách ly đúng quy trình; không để lọt dữ liệu bẩn vào kho dữ liệu Gold. |
 
----
+| Thuộc tính | Nội dung đặc tả chi tiết |
+|---|---|
+| **Mã Use Case** | **UC03** |
+| **Tên Use Case** | Xử lý và phê duyệt dữ liệu cách ly (Data Steward Remediation) |
+| **Mục tiêu nghiệp vụ** | Cung cấp quy trình có kiểm soát cho chuyên viên quản trị dữ liệu nhằm rà soát, chỉnh sửa số liệu sai hoặc duyệt bỏ qua cảnh báo đối với các bản ghi vi phạm chất lượng dữ liệu. |
+| **Tác nhân chính** | Chuyên viên quản trị dữ liệu (Data Steward) |
+| **Kích hoạt** | Data Steward đăng nhập vào ứng dụng web Java Spring Boot khi có thông báo bản ghi lỗi mới. |
+| **Tiền điều kiện** | Bản ghi vi phạm đang ở trạng thái `PENDING` trong Quarantine Zone trên MinIO. |
+| **Dữ liệu đầu vào** | Mã vi phạm (`violation_code`), giá trị dữ liệu vi phạm, chứng từ đối chiếu thực tế. |
+| **Luồng sự kiện chính** | **Bước 1**: Data Steward duyệt danh sách bản ghi lỗi trên giao diện ứng dụng web. |
+| | **Bước 2**: Xem chi tiết bản ghi, quy tắc DQ bị vi phạm và thông điệp lỗi tương ứng. |
+| | **Bước 3**: Đối chiếu thông tin với hóa đơn giấy hoặc phiếu biên nhận thực tế. |
+| | **Bước 4**: Thực hiện một trong các thao tác nghiệp vụ: Chỉnh sửa giá trị số liệu hợp lệ (`Edit`) hoặc Duyệt bỏ qua quy tắc (`Force Approve / Ignore Rule`). |
+| | **Bước 5**: Nhập lý do nghiệp vụ giải trình và nhấn nút lưu phê duyệt. |
+| | **Bước 6**: Hệ thống ghi nhận quyết định xử lý kèm định danh người thực hiện và mốc thời gian vào nhật ký kiểm toán. |
+| | **Bước 7**: Trong phiên chạy kế tiếp của Spark, pipeline đọc quyết định xử lý, nạp bản sửa và thực hiện tái kiểm định chất lượng dữ liệu. |
+| **Luồng thay thế** | **Trường hợp 4a (Dữ liệu rác không thể khắc phục)**: Data Steward chọn thao tác hủy bỏ (`Discard / Reject`), bản ghi được chuyển trạng thái đóng hồ sơ và loại bỏ vĩnh viễn khỏi đường ống nạp Silver. |
+| | **Trường hợp 7a (Tái kiểm định thất bại)**: Nếu bản ghi đã sửa vẫn không vượt qua quy tắc DQ của Spark, hệ thống giữ nguyên bản ghi tại Quarantine và gửi cảnh báo tới Data Steward. |
+| **Dữ liệu đầu ra** | Quyết định xử lý được lưu trữ; bản ghi hợp lệ sau tái kiểm định được đưa vào tầng Silver. |
+| **Hậu điều kiện** | Dữ liệu sạch được bổ sung vào kho phân tích; tính toàn vẹn và dấu vết kiểm toán được bảo tồn trọn vẹn. |
 
 #### Bảng 2.8: Đặc tả use case UC04 – Nạp bảng đa chiều Gold theo cơ chế Staging Swap
-| Thuộc tính | Nội dung đặc tả |
-| :--- | :--- |
-| **Mã Use Case** | **UC04** |
-| **Tên Use Case** | Nạp dữ liệu đa chiều Gold theo cơ chế Staging Table Swap |
-| **Tác nhân** | Tác nhân hệ thống (Apache Spark & ClickHouse Driver) |
-| **Mô tả** | Đảm bảo việc nạp dữ liệu vào các bảng Fact/Dimension của ClickHouse diễn ra an toàn, không làm gián đoạn các truy vấn báo cáo đang chạy và đảm bảo tính lũy đẳng (Idempotency). |
-| **Tiền điều kiện** | Dữ liệu sạch tầng Silver đã sẵn sàng trên MinIO. |
-| **Luồng sự kiện chính** | **Bước 1**: Tiến trình PySpark tạo một bảng tạm `staging_fact_sales` có cùng cấu trúc với bảng đích trên ClickHouse. |
-| | **Bước 2**: Nạp toàn bộ dữ liệu đã được tính toán khóa thay thế (Surrogate Key) vào bảng tạm `staging_fact_sales`. |
-| | **Bước 3**: Kiểm tra tính toàn vẹn số lượng dòng và tổng giá trị kiểm soát (Checksum / Row Count verification). |
-| | **Bước 4**: Thực thi câu lệnh hoán đổi hoặc xóa phân vùng trùng lặp theo ngày: `ALTER TABLE fact_sales DROP PARTITION run_date`. |
-| | **Bước 5**: Nạp dữ liệu từ bảng tạm sang bảng đích chính thức `fact_sales`. |
-| | **Bước 6**: Xóa bỏ bảng tạm sau khi hoàn tất. |
-| **Luồng thay thế** | **Trường hợp 3a**: Dữ liệu trên bảng tạm không khớp tổng dòng kiểm soát: Hệ thống rollback, hủy bảng tạm và giữ nguyên bảng đích cũ. |
-| **Hậu điều kiện** | Bảng Gold luôn ở trạng thái nhất quán; người dùng dashboard Superset không bao giờ nhìn thấy dữ liệu dở dang. |
 
----
+| Thuộc tính | Nội dung đặc tả chi tiết |
+|---|---|
+| **Mã Use Case** | **UC04** |
+| **Tên Use Case** | Nạp bảng đa chiều Gold theo cơ chế Staging Swap (Atomic Gold Publishing) |
+| **Mục tiêu nghiệp vụ** | Đảm bảo việc nạp dữ liệu phân tích tầng Gold trên ClickHouse diễn ra an toàn, nguyên tử (Atomic), không làm gián đoạn các truy vấn đang chạy của người dùng trên Dashboard. |
+| **Tác nhân chính** | Động cơ xử lý phân tán PySpark, Cơ sở dữ liệu ClickHouse |
+| **Kích hoạt** | Được gọi tự động ở giai đoạn cuối của pipeline ETL sau khi hoàn thành chuẩn hóa dữ liệu Silver. |
+| **Tiền điều kiện** | Bảng đích chính thức trên ClickHouse đang hoạt động bình thường; dữ liệu chuẩn bị nạp đã sẵn sàng tại Silver. |
+| **Dữ liệu đầu vào** | Tập dữ liệu Fact và Dimension đã được chuẩn bị đầy đủ khóa thay thế và số đo. |
+| **Luồng sự kiện chính** | **Bước 1**: Hệ thống tạo một bảng tạm Staging (`gold_staging.table_name`) có cùng cấu trúc DDL với bảng đích chính thức. |
+| | **Bước 2**: PySpark nạp toàn bộ dữ liệu mới và dữ liệu lịch sử vào bảng tạm Staging. |
+| | **Bước 3**: Thực hiện kiểm tra tính toàn vẹn (Data Quality Gate) trên bảng Staging: kiểm tra số dòng nạp `> 0`, kiểm tra tính duy nhất của khóa chính và không có khóa thay thế NULL. |
+| | **Bước 4**: Thực thi câu lệnh hoán đổi bảng nguyên tử: `EXCHANGE TABLES gold.table_name AND gold_staging.table_name`. |
+| | **Bước 5**: ClickHouse thực hiện hoán đổi con trỏ siêu dữ liệu trong bộ nhớ trong vài mili-giây. Người dùng Dashboard nhìn thấy dữ liệu mới tức thời mà không bị gián đoạn. |
+| | **Bước 6**: Xóa bỏ bảng tạm sau khi hoàn tất hoán đổi để giải phóng tài nguyên lưu trữ. |
+| **Luồng thay thế** | **Trường hợp 3a (Kiểm tra Staging thất bại)**: Bảng Staging bị rỗng hoặc vi phạm tính toàn vẹn khóa: Hệ thống hủy bỏ tiến trình hoán đổi, phát cảnh báo lỗi; bảng đích chính thức vẫn giữ nguyên trạng thái cũ phục vụ người dùng bình thường. |
+| **Dữ liệu đầu ra** | Bảng Gold chính thức được cập nhật dữ liệu mới nhất mà không trải qua bất kỳ thời điểm chết (Downtime) nào. |
+| **Hậu điều kiện** | Tính toàn vẹn số liệu tầng phân tích được bảo vệ tuyệt đối ngay cả khi tiến trình nạp gặp sự cố giữa chừng. |
 
 ### 2.2.6. Đặc tả 4 bài toán nghiệp vụ trọng tâm
 
-1. **Hạch toán thanh toán đa phương thức chia tách (Split-tender)**:
-   Phân rã một hóa đơn thành hai chiều phân tích: đo lường doanh thu thuần theo dòng sản phẩm (`OrderDetail`) và phân bổ chính xác nguồn tiền thu được theo từng kênh tài chính (`OrderPayment`). Trong thực tế bán lẻ tại TC MART, một đơn hàng giá trị cao có thể được khách hàng thanh toán kết hợp giữa Voucher giảm giá, tiền mặt và quét mã QR VNPay. Hệ thống xử lý dữ liệu phải bảo toàn tính cân đối tổng giá trị giữa hai chiều phân tích này.
+Để người đọc dễ dàng theo dõi và kiểm chứng các quy tắc số học, toàn bộ bốn bài toán nghiệp vụ dưới đây được mô hình hóa dựa trên một nhóm dữ liệu minh họa xuyên suốt:
 
-2. **Kiểm toán chênh lệch két tiền mặt và gian lận tỷ giá**:
-   * **Kiểm toán chênh lệch két thu ngân cuối ca (Cashier Shift Variance Audit)**: Vào cuối mỗi ca làm việc hoặc cuối ngày bán hàng, nhân viên thu ngân tại từng quầy (`register_code`) của siêu thị phải kiểm đếm tiền mặt thực tế tồn trong két (`closing_cash`). Hệ thống POS tính toán số tiền mặt kỳ vọng trên lý thuyết (`expected_cash`) dựa trên tiền đầu ca (`opening_cash`) cộng tổng thu tiền mặt và trừ tổng tiền hoàn lại trong ca:
-     $$\text{expected\_cash} = \text{opening\_cash} + \sum \text{Cash\_In} - \sum \text{Cash\_Refund}$$
-     Chênh lệch kiểm toán két tiền mặt được tính theo công thức:
-     $$\text{cash\_difference} = \text{closing\_cash} - \text{expected\_cash}$$
-     Khi $\text{cash\_difference} = 0$, két tiền hoàn toàn cân đối. Khi $\text{cash\_difference} < 0$, phát sinh thất thoát tiền mặt tại quầy cần quy trách nhiệm vật chất. Khi $\text{cash\_difference} > 0$, phát sinh thừa tiền mặt (thu nhầm hoặc quên thối tiền thừa cho khách). Dữ liệu này được kết xuất ra tệp Excel `POS_Shift_EndOfDay_Export.xlsx` và nạp vào hồ dữ liệu để giám sát gian lận.
+#### a) Quản lý doanh thu thanh toán đa phương thức chia tách (Split-tender Payment)
+- **Tình huống phát sinh**: Một khách hàng mua sắm tại siêu thị TC MART có giỏ hàng trị giá lớn. Khách hàng sử dụng voucher giảm giá, sau đó trả một phần bằng tiền mặt có trong ví và quẹt mã QR MoMo cho phần tiền còn lại.
+- **Dữ liệu sử dụng**: Bảng `Orders` (chứa tổng tiền hàng `total_amount` và chiết khấu `discount_amount`), `OrderDetail` (chứa từng dòng hàng `line_total`), và `OrderPayment` (chứa từng khoản thanh toán `tender_amount_vnd`).
+- **Quy tắc toán học - Quy tắc phân bổ chiết khấu (Discount Allocation Rule)**:
+  Chiết khấu của đơn hàng phải được phân bổ tỷ lệ xuống từng dòng hàng dựa trên tỷ trọng thành tiền của dòng đó trên tổng giá trị giỏ hàng:
+  $$	ext{line\_discount}_i = 	ext{discount\_amount} 	imes \left( \frac{	ext{line\_total}_i}{\sum_{k=1}^n 	ext{line\_total}_k} 
+ight)$$
+  $$	ext{line\_net\_amount}_i = 	ext{line\_total}_i - 	ext{line\_discount}_i$$
+- **Ví dụ số học minh họa cụ thể xuyên suốt**:
+  Xét đơn hàng `#ORD-20261018-001` gồm hai mặt hàng:
+  - Dòng 1: 3 hộp sữa tươi TH True Milk 1L, đơn giá 32.000 VNĐ $
+ightarrow$ `line_total_1` = 96.000 VNĐ.
+  - Dòng 2: 2 chai dầu ăn Simply 1L, đơn giá 65.000 VNĐ $
+ightarrow$ `line_total_2` = 130.000 VNĐ.
+  - Tổng tiền hàng trước chiết khấu: $	ext{subtotal} = 96.000 + 130.000 = 226.000	ext{ VNĐ}$.
+  - Khách áp dụng mã voucher `VOUCHER-20K` giảm giá 20.000 VNĐ $
+ightarrow$ Số tiền thực tế khách phải trả: $	ext{total\_due} = 226.000 - 20.000 = 206.000	ext{ VNĐ}$.
+  - Phân bổ chiết khấu xuống từng dòng hàng:
+    - Dòng 1: $	ext{discount}_1 = 20.000 	imes (96.000 / 226.000) = 8.496	ext{ VNĐ} 
+ightarrow 	ext{line\_net}_1 = 87.504	ext{ VNĐ}$.
+    - Dòng 2: $	ext{discount}_2 = 20.000 	imes (130.000 / 226.000) = 11.504	ext{ VNĐ} 
+ightarrow 	ext{line\_net}_2 = 118.496	ext{ VNĐ}$.
+  - Thanh toán chia tách: Khách hàng thanh toán bằng 2 khoản:
+    - Khoản 1: Tiền mặt (`CASH`) = 100.000 VNĐ.
+    - Khoản 2: Ví điện tử (`MOMO_QR`) = 106.000 VNĐ.
+    - Tổng thanh toán: $100.000 + 106.000 = 206.000	ext{ VNĐ}$ (cân bằng 100% với số tiền phải trả).
+- **Thiết kế lưu trữ tại kho dữ liệu Gold**:
+  - `FACT_SALES` lưu hai dòng tương ứng hai mặt hàng với doanh thu thuần lần lượt là 87.504 VNĐ và 118.496 VNĐ (tổng là 206.000 VNĐ).
+  - `FACT_PAYMENT` lưu hai dòng tương ứng hai khoản tiền 100.000 VNĐ và 106.000 VNĐ (tổng thanh toán là 206.000 VNĐ).
+  - Hai bảng Fact tách biệt giúp trả lời độc lập: "Doanh thu sữa TH True Milk là bao nhiêu?" (lấy từ `FACT_SALES`) và "Doanh thu qua ví MoMo là bao nhiêu?" (lấy từ `FACT_PAYMENT`) mà không bao giờ bị nhân đôi số liệu.
+
+#### b) Kiểm toán chênh lệch két tiền mặt và giám sát tỷ giá ngoại tệ
+- **Tình huống phát sinh**: Cuối ca làm việc, nhân viên thu ngân mở két đếm toàn bộ tiền mặt và nhập vào hệ thống để bàn giao cho ca sau hoặc nộp về phòng tài vụ.
+- **Công thức kiểm toán chênh lệch két**:
+  $$	ext{expected\_cash} = 	ext{opening\_cash} + 	ext{cash\_sales\_gross} - 	ext{cash\_refund}$$
+  $$	ext{variance\_amount} = 	ext{closing\_cash\_actual} - 	ext{expected\_cash}$$
+- **Ví dụ số học minh họa cụ thể xuyên suốt**:
+  Xét ca làm việc chiều của thu ngân Nguyễn Văn A tại quầy 02 (`STORE-001`):
+  - Số tiền lẻ nhận đầu ca: `opening_cash` = 1.000.000 VNĐ.
+  - Tổng tiền mặt thu bán hàng trong ca (tính từ các đơn thanh toán `CASH` thành công): `cash_sales_gross` = 4.500.000 VNĐ.
+  - Tiền hoàn trả khách bằng tiền mặt: `cash_refund` = 0 VNĐ.
+  - Số tiền mặt lý thuyết trong két phải có: $	ext{expected\_cash} = 1.000.000 + 4.500.000 - 0 = 5.500.000	ext{ VNĐ}$.
+  - Số tiền kiểm đếm thực tế của thu ngân khi đóng ca: `closing_cash_actual` = 4.900.000 VNĐ.
+  - Chênh lệch két: $	ext{variance\_amount} = 4.900.000 - 5.500.000 = -600.000	ext{ VNĐ}$.
+  - Do mức thiếu hụt âm 600.000 VNĐ vượt ngưỡng cảnh báo trọng yếu 500.000 VNĐ, hệ thống tự động gán nhãn trạng thái `RISK_HIGH_SHORTAGE` và gửi cảnh báo tới Quản lý siêu thị và Kiểm toán viên. Cần lưu ý: Số liệu này cung cấp bằng chứng cho quá trình xác minh (thu ngân trả nhầm tiền thừa hoặc chưa nhập phiếu đổi trả), không vội vàng quy kết ngay thành hành vi tham ô gian lận.
+
+Dữ liệu kết xuất bàn giao ca từ máy POS được minh họa cụ thể tại Bảng 2.9:
 
 #### Bảng 2.9: Cấu trúc dữ liệu mẫu kết xuất bàn giao ca thu ngân cuối ngày (Tệp Excel POS_Shift_EndOfDay_Export.xlsx)
-| shift_date | store_code | register_code | cashier_name | opening_cash | closing_cash | expected_cash | cash_difference | status |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `2026-09-10` | `ST-HCM-01` | `REG-01` | Trần Thị C | 1,000,000 | 15,500,000 | 15,500,000 | 0 | CLOSED |
-| `2026-09-10` | `ST-HCM-01` | `REG-02` | Lê Văn D | 1,000,000 | 12,300,000 | 12,350,000 | -50,000 | CLOSED |
-| `2026-09-10` | `ST-HN-02` | `REG-01` | Hoàng Minh T | 1,000,000 | 18,200,000 | 18,150,000 | +50,000 | CLOSED |
 
-   * **Giám sát gian lận tỷ giá quy đổi ngoại tệ**: Đối với các giao dịch thanh toán bằng ngoại tệ (USD, EUR) tại các chi nhánh trung tâm thương mại phục vụ khách quốc tế, hệ thống so sánh tỷ giá thu ngân áp dụng tại quầy với tỷ giá ngân hàng trung ương công bố qua REST API trong ngày. Nếu tỷ giá áp dụng lệch quá ngưỡng dung sai cho phép ($> 2\%$), giao dịch bị gắn cờ cảnh báo `ERR_FX_ANOMALY` để kiểm toán nội bộ điều tra thao túng tỷ giá nhằm chiếm đoạt chênh lệch.
+| shift_id | store_id | cashier_employee_id | opened_at | closed_at | opening_cash | cash_sales_gross | closing_cash_actual | variance_amount | audit_status |
+|---|---|---|---|---|---|---|---|---|---|
+| `SH-20261018-001` | `STORE-001` | `EMP-012` | 2026-10-18 06:00:00 | 2026-10-18 14:00:00 | 1000000 | 4500000 | 4900000 | -600000 | `RISK_HIGH_SHORTAGE` |
+| `SH-20261018-002` | `STORE-001` | `EMP-018` | 2026-10-18 14:00:00 | 2026-10-18 22:00:00 | 1000000 | 6200000 | 7200000 | 0 | `BALANCED` |
+| `SH-20261018-003` | `STORE-002` | `EMP-045` | 2026-10-18 06:00:00 | 2026-10-18 14:00:00 | 800000 | 3800000 | 4620000 | +20000 | `ACCEPTABLE_SURPLUS` |
 
-3. **Quản trị tồn kho, hao hụt và chỉ số SLA nhà cung cấp**:
-   Đo lường tỷ lệ hoàn thành đơn đặt hàng, tỷ lệ nghiệm thu đạt chuẩn và tỷ lệ từ chối hàng lỗi của từng nhà cung cấp thông qua dữ liệu GRN; đồng thời theo dõi giá trị và số lượng hao hụt hàng hóa qua các kỳ kiểm kê định kỳ để đánh giá năng lực bảo quản và độ tin cậy của chuỗi cung ứng.
+- **Giám sát tỷ giá ngoại tệ**:
+  Hệ thống tính độ lệch tương đối giữa tỷ giá thu ngân áp dụng tại quầy ($Rate_{pos}$) với tỷ giá chính thức tham chiếu từ Open Exchange Rates API ($Rate_{api}$):
+  $$	ext{rate\_deviation\_pct} = \left| \frac{	ext{Rate}_{pos} - 	ext{Rate}_{api}}{	ext{Rate}_{api}} 
+ight| 	imes 100\%$$
+  - $\le 1.5\%$: Biên độ biến động tỷ giá bình thường, hệ thống chấp nhận giao dịch.
+  - $1.5\% - 3.0\%$: Biến động tỷ giá đáng lưu ý, gắn nhãn cảnh báo vàng để kế toán theo dõi.
+  - $> 3.0\%$: Biến động bất thường nghiêm trọng, gắn cờ `SUSPICIOUS_FX_RATE` để kiểm toán điều tra nghi vấn thu ngân tự ý thay đổi tỷ giá trục lợi tiền chênh lệch.
 
-4. **Đối soát chênh lệch dòng tiền giữa POS và cổng thanh toán Fintech**:
-   Thực hiện thuật toán đối soát tự động Full Outer Join giữa dữ liệu thanh toán ví điện tử tại quầy POS và dữ liệu sao kê đối tác Fintech đẩy về, nhằm phân loại 4 nhóm trạng thái:
-   * **Khớp chuẩn (`RECON_MATCHED`)**: Trùng mã tham chiếu và số tiền thanh toán khớp 100%.
-   * **Giao dịch treo phía Fintech (`ERR_UNMATCHED_FINTECH`)**: Ví đối tác đã trừ tiền khách hàng nhưng POS gặp sự cố mạng không in được hóa đơn.
-   * **Giao dịch xuất khống phía POS (`ERR_UNMATCHED_POS`)**: Hóa đơn POS ghi nhận hoàn tất thanh toán ví điện tử nhưng sao kê đối tác không có tiền chuyển về tài khoản.
-   * **Lệch giá trị thanh toán (`ERR_AMOUNT_MISMATCH`)**: Có bản ghi ở cả hai hệ thống nhưng số tiền thực trả bị sai lệch.
+#### c) Quản trị tiếp nhận tồn kho và thỏa thuận mức dịch vụ (SLA) nhà cung cấp
+Đánh giá hiệu quả cung ứng của nhà cung cấp dựa trên dữ liệu phiếu nhập kho GRN thông qua 3 chỉ số thành phần:
+- **Tỷ lệ đáp ứng số lượng hàng (Quantity Fulfillment Rate)**:
+  $$SLA_{quantity} = \frac{\sum 	ext{received\_quantity}}{\sum 	ext{order\_quantity}} 	imes 100\%$$
+- **Tỷ lệ nghiệm thu chất lượng hàng hóa (Quality Acceptance Rate)**:
+  $$SLA_{quality} = \frac{\sum 	ext{accepted\_quantity}}{\sum 	ext{received\_quantity}} 	imes 100\%$$
+- **Tỷ lệ giao hàng đúng hạn (On-time Delivery Rate)**:
+  $$SLA_{ontime} = \frac{N_{	ext{on\_time\_deliveries}}}{N_{	ext{total\_deliveries}}} 	imes 100\%$$
+  *(Một chuyến giao hàng được coi là đúng hạn khi $	ext{actual\_delivery\_date} \le 	ext{expected\_delivery\_date} + 30	ext{ phút dung sai kẹt xe}$).*
+- **Ví dụ tính toán**: Từ tệp `GRN-20261018-001` tại Bảng 2.1 và 2.2:
+  - Tổng số lượng đặt: $500 + 300 = 800$ hộp.
+  - Tổng số lượng giao: $500 + 300 = 800$ hộp $
+ightarrow SLA_{quantity} = 800 / 800 = 100\%$.
+  - Số lượng nghiệm thu đạt chuẩn: $500 + 290 = 790$ hộp (10 hộp bị từ chối do móp méo) $
+ightarrow SLA_{quality} = 790 / 800 = 98.75\%$.
+  - Thời gian dự kiến: 08:00:00; Thời gian thực tế: 08:15:30 $
+ightarrow$ Giao hàng đúng hạn.
 
----
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor AuditService as PySpark Reconciliation Engine
-    participant POS_Store as Silver POS OrderPayment
-    participant Fintech_Store as Silver Fintech Settlement
-    participant Gold_Fact as ClickHouse Fact Payment & Recon
-    participant Alert as Notification & Audit Service
-
-    AuditService->>POS_Store: Đọc danh sách giao dịch thanh toán ví theo ngày
-    AuditService->>Fintech_Store: Đọc tệp sao kê từ đối tác (VNPay / MoMo) qua sFTP
-    AuditService->>AuditService: Thực hiện Full Outer Join theo [pos_reference_id == partner_trans_id]
-
-    alt Khớp mã và khớp đúng số tiền thanh toán
-        AuditService->>Gold_Fact: Ghi nhận trạng thái RECON_MATCHED
-    else Giao dịch treo (Fintech có tiền, POS không có đơn)
-        AuditService->>Gold_Fact: Ghi nhận trạng thái ERR_UNMATCHED_FINTECH
-        AuditService->>Alert: Phát cảnh báo đơn hàng treo cần hoàn tiền cho khách
-    else Giao dịch xuất khống (POS có đơn, Fintech không có tiền)
-        AuditService->>Gold_Fact: Ghi nhận trạng thái ERR_UNMATCHED_POS
-        AuditService->>Alert: Phát cảnh báo nguy cơ thất thoát doanh thu tại quầy
-    else Sai lệch giá trị thanh toán hoặc chênh lệch két (> 500,000 VND)
-        AuditService->>Gold_Fact: Ghi nhận trạng thái ERR_AMOUNT_MISMATCH
-        AuditService->>Alert: Gửi hồ sơ kế toán kiểm toán xử lý chênh lệch trọng yếu (> 500,000 VND)
-    else Sai lệch tỷ giá quy đổi ngoại tệ (> 2%)
-        AuditService->>Gold_Fact: Ghi nhận trạng thái ERR_FX_ANOMALY
-        AuditService->>Alert: Kích hoạt cảnh báo thao túng tỷ giá (Độ lệch > 2%)
-    end
-```
+#### d) Đối soát chéo điểm bán POS và cổng thanh toán Fintech
+- **Tình huống phát sinh**: Khách hàng quét mã VNPay trừ tiền thành công, nhưng do rớt mạng cục bộ, máy POS không in được hóa đơn. Cuối ngày, kế toán cần đối chiếu tệp sao kê từ VNPay với dữ liệu POS để khớp nối doanh thu.
+- **Giải thuật đối soát**: Thực hiện phép nối ngoài toàn phần (Full Outer Join) giữa giao dịch thanh toán POS và sao kê cổng thanh toán dựa trên mã tham chiếu chung (`pos_reference_id`):
 
 #### Hình 2.8: Sơ đồ tuần tự quy trình đối soát chéo liên nguồn POS và Fintech
 
----
+Phân tích Hình 2.8 cho thấy giải thuật tự động phân loại giao dịch thành năm nhóm trạng thái rõ ràng:
+1. `MATCHED_CLEAN`: Giao dịch có mặt ở cả hai phía POS và Fintech, khớp hoàn toàn về giá trị tiền `gross_amount` và trạng thái thành công $
+ightarrow$ Nạp vào Silver nạp thẻ thanh toán an toàn.
+2. `AMOUNT_MISMATCH`: Khớp mã giao dịch nhưng số tiền ghi nhận tại POS khác số tiền sao kê của cổng thanh toán $
+ightarrow$ Gắn nhãn lệch tiền, chuyển kế toán kiểm tra lại hóa đơn gốc.
+3. `STATUS_CONFLICT`: Mã khớp nhưng một phía ghi nhận `SUCCESS`, phía còn lại ghi `FAILED` $
+ightarrow$ Gắn cờ xung đột trạng thái thanh toán.
+4. `MISSING_IN_POS`: Cổng thanh toán ghi nhận giao dịch thành công nhưng POS không có bản ghi tương ứng (đơn hàng treo) $
+ightarrow$ Cảnh báo khách hàng đã bị trừ tiền nhưng chưa nhận hàng để nhân viên liên hệ hỗ trợ hoặc hoàn tiền.
+5. `MISSING_IN_GATEWAY`: POS ghi nhận đơn hàng thành công qua VNPay nhưng tệp sao kê của VNPay chưa thấy xuất hiện. Cần lưu ý: Trường hợp này có thể do giao dịch phát sinh sát giờ chốt sổ nửa đêm (23:55) và được cổng thanh toán đẩy sang kỳ quyết toán ngày hôm sau (T+1), hoặc do thu ngân xuất khống hóa đơn. Hệ thống gắn nhãn theo dõi và chờ đối soát chu kỳ tiếp theo trước khi kết luận.
 
 ### 2.2.7. Yêu cầu phi chức năng
 
-Hệ thống TC MART Data Lakehouse được thiết kế đáp ứng các tiêu chuẩn kỹ thuật nghiêm ngặt:
-* **Tính lũy đẳng tuyệt đối (Idempotency)**: Mọi tác vụ xử lý khi được chạy lại nhiều lần với cùng một tập dữ liệu đầu vào (do sự cố mạng hoặc kích hoạt thủ công) bắt buộc phải cho ra cùng một kết quả duy nhất tại tầng Gold. Tuyệt đối không sinh ra bản ghi trùng lặp hoặc làm sai lệch số liệu doanh thu.
-* **Tối ưu hóa ngân sách tài nguyên (Resource Constraint Tolerance)**: Toàn bộ hệ thống phải vận hành ổn định trên máy trạm cá nhân hoặc máy chủ ảo có dung lượng **RAM 16 GB**, trong đó hạn mức cấp phát cho Docker được kiểm soát nghiêm ngặt dưới ngưỡng **12 GB RAM**.
-* **Bảo toàn dấu vết kiểm toán (Audit Trail)**: Dữ liệu thô tại Bronze Zone không bao giờ bị ghi đè hay xóa bỏ (Immutable Storage). Mọi bản ghi lỗi tại vùng Quarantine đều phải lưu vết thời điểm phát hiện, nguyên nhân vi phạm và định danh người phê duyệt.
-* **Khả năng mở rộng (Scalability)**: Kiến trúc phân tầng Medallion cho phép thay thế MinIO bằng AWS S3 / Google Cloud Storage, hoặc thay thế Spark Standalone bằng cụm Dataproc / EMR phân tán trong tương lai mà không phải viết lại logic nghiệp vụ cốt lõi.
+Hệ thống TC MART Data Lakehouse được thiết kế đáp ứng các tiêu chuẩn phi chức năng nghiêm ngặt nhằm đảm bảo tính ổn định và toàn vẹn dữ liệu trong môi trường sản xuất:
 
----
+| Nhóm yêu cầu | Chỉ tiêu thiết kế | Cơ chế kiểm chứng trong thiết kế | Tình huống minh họa cụ thể |
+|---|---|---|---|
+| **Tính lũy đẳng (Idempotency)** | 100% các job batch | Ghi đè phân vùng thời gian `run_date` và cơ chế khóa file lock | Nếu tác vụ nạp ngày 18/10 bị lỗi mạng giữa chừng, khi Airflow chạy lại cùng ngày đó, hệ thống sẽ ghi đè toàn bộ phân vùng ngày 18/10 thay vì cộng dồn, đảm bảo doanh thu báo cáo không bao giờ bị nhân đôi. |
+| **Tính toàn vẹn dữ liệu Gold** | Zero Downtime & Zero Corruption | Công bố dữ liệu bằng bảng tạm Staging và `EXCHANGE TABLES` nguyên tử | Trong suốt 15 phút Spark đang nạp Fact Sales mới vào bảng Staging, người dùng trên Dashboard vẫn truy vấn bảng chính thức bình thường. Lệnh hoán đổi diễn ra trong vài mili-giây, người dùng không bao giờ thấy trạng thái bảng rỗng. |
+| **Ngân sách tài nguyên** | $\le 7.28$ GB RAM Docker | Cấu hình giới hạn bộ nhớ cứng (mem_limit) cho từng container | Đảm bảo toàn bộ 10 container (Spark, ClickHouse, MinIO, Airflow, PostgreSQL, Java App) vận hành ổn định trên máy trạm 16GB RAM mà không gây treo máy hay kích hoạt trình hủy tiến trình (OOM Killer). |
+| **Bảo mật và Kiểm toán** | Lịch sử bất biến 100% | Ghi nhận Audit Trail cho mọi thao tác tại vùng Quarantine | Data Steward khi duyệt Ignore Rule cho bản ghi lỗi bắt buộc phải nhập lý do giải trình; hệ thống lưu vĩnh viễn ID người duyệt, thời điểm và nội dung sửa để phục vụ thanh tra nội bộ. |
 
 ## 2.3. Thiết kế kiến trúc tổng thể, vùng cách ly lỗi và phân bổ tài nguyên Docker
 
-Để đáp ứng các yêu cầu nghiệp vụ và kỹ thuật đặt ra, mục này thiết kế kiến trúc kỹ thuật tổng thể theo mô hình Medallion 3 tầng tích hợp Vùng cách ly lỗi (Quarantine Zone) có sự tham gia của ứng dụng Java Spring Boot Data Steward; thiết lập quy hoạch phân bổ hạn mức tài nguyên bộ nhớ tối ưu cho môi trường Docker; và đặc tả cơ chế khóa tiến trình lũy đẳng (Idempotent Pipeline Lock) bảo đảm an toàn dữ liệu.
+Để đáp ứng đầy đủ các yêu cầu nghiệp vụ và kỹ thuật đã phân tích, mục này thiết kế kiến trúc kỹ thuật tổng thể cho hệ thống TC MART Data Lakehouse theo mô hình phân tầng Medallion kết hợp Vùng cách ly dữ liệu lỗi (Quarantine Zone); thiết lập cơ chế khóa tiến trình lũy đẳng; và quy hoạch hạn mức tài nguyên bộ nhớ tối ưu cho môi trường Docker.
 
 ### 2.3.1. Sơ đồ kiến trúc tổng thể hệ thống (Architecture Blueprint)
 
-```mermaid
-flowchart TD
-    subgraph Sourcing ["1. TẦNG NGUỒN DỮ LIỆU (SOURCING LAYER)"]
-        S1["SQL Server POS\n(16 Bảng 3NF)"]
-        S2["Kho Vận GRN\n(Excel / CSV)"]
-        S3["Fintech Settlement\n(VNPay / MoMo CSV)"]
-        S4["E-commerce Events\n(JSON Lines)"]
-        S5["External Rates\n(REST API)"]
-    end
-
-    subgraph BronzeZone ["2. TẦNG DỮ LIỆU THÔ (BRONZE ZONE - MinIO S3)"]
-        BZ["MinIO S3 Compatible Object Storage\n- raw/pos/ (Parquet)\n- raw/procurement/ (Excel/CSV)\n- raw/ecommerce/ (JSONL)\n- raw/fintech/ (CSV)\n- raw/rates/ (JSON)"]
-    end
-
-    subgraph SilverZone ["3. TẦNG XỬ LÝ & LÀM SẠCH (SILVER ZONE - PySpark & Quarantine)"]
-        direction TB
-        SPARK["Động Cơ Điện Toán Phân Tán Apache Spark"]
-        DQ{"Soda Core DQ Gate\n(Kiểm tra 6 nhóm lỗi)"}
-        SILVER_STORE["Silver Tables (Parquet / Iceberg)\n- Dữ liệu sạch đã khử trùng lặp\n- Chuẩn hóa SĐT, JSON Flattening\n- Tính mã băm dòng SCD Type 2"]
-        QS[("Quarantine Store (JSONL)\n- ERR_SCHEMA_INVALID\n- ERR_NULL_KEY\n- ERR_INVALID_RANGE\n- ERR_RECON_MISMATCH")]
-        STEWARD["Java 17 Spring Boot\nData Steward Web UI"]
-
-        SPARK --> DQ
-        DQ -- "Hợp lệ" --> SILVER_STORE
-        DQ -- "Vi phạm" --> QS
-        QS <--> STEWARD
-        STEWARD -- "Duyệt & Bỏ qua rule" --> SPARK
-    end
-
-    subgraph GoldZone ["4. TẦNG KHO DỮ LIỆU ĐA CHIỀU (GOLD ZONE - ClickHouse OLAP)"]
-        CH["ClickHouse MergeTree OLAP Engine\n- 7 Dimension Tables (SCD Type 2)\n- 5 Fact Tables (Sales, Cashier, Inventory, Payment, Market)\n- Bảng hợp nhất Customer 360"]
-    end
-
-    subgraph ServingZone ["5. TẦNG ĐIỀU PHỐI & PHỤC VỤ (ORCHESTRATION & BI)"]
-        AIRFLOW["Apache Airflow Orchestration\n(Lập lịch DAGs có Shared Pipeline Lock)"]
-        SUPERSET["Apache Superset BI Platform\n(Dashboards: $/m2 sàn, Cash Variance, Top SP)"]
-    end
-
-    Sourcing -->|JDBC / Ingestion| BronzeZone
-    BronzeZone -->|S3A Connector| SPARK
-    SILVER_STORE -->|Staging Table Swap| CH
-    CH -->|SQLAlchemy| SUPERSET
-    AIRFLOW -.->|Điều phối luồng| BronzeZone
-    AIRFLOW -.->|Kích hoạt Batch Job| SPARK
-    AIRFLOW -.->|Trigger Swap & Publish| CH
-```
+Hệ thống được thiết kế theo mô hình kiến trúc Data Lakehouse hiện đại gồm ba tầng logic Medallion (Bronze - Silver - Gold), kết hợp hệ sinh thái lưu trữ đối tượng tương thích Amazon S3, động cơ tính toán phân tán trong bộ nhớ và cơ sở dữ liệu phân tích hướng cột tốc độ cao:
 
 #### Hình 2.9: Sơ đồ kiến trúc tổng thể hệ sinh thái đa nguồn TC MART Data Lakehouse
 
----
+Phân tích sâu luồng dữ liệu (Data Journey) trong sơ đồ Hình 2.9 cho thấy đường đi mạch lạc của một bản ghi giao dịch từ nguồn phát sinh đến tầng phân tích phục vụ:
+1. **Tầng Nguồn đa dạng (Source Systems)**: Bao gồm cơ sở dữ liệu quan hệ bán lẻ POS SQL Server, các tệp bảng tính chứng từ nhập kho Excel (GRN), tệp sao kê Fintech và kiểm kê kho CSV, luồng sự kiện thương mại điện tử JSON Lines và các dịch vụ giao diện lập trình ứng dụng REST API tỷ giá/thời tiết.
+2. **Tầng Bronze (Raw Storage Zone)**: Đóng vai trò kho lưu trữ thô nguyên bản được triển khai trên khoang chứa `tcmart-bronze` của MinIO. Dữ liệu từ các nguồn được trích xuất và nạp vào Bronze mà không làm biến đổi cấu trúc hay nội dung. Dữ liệu bảng được tổ chức lưu trữ dưới dạng định dạng cột Apache Parquet phân vùng theo ngày thu thập `run_date`, trong khi các tệp Excel, CSV, JSONL được bảo tồn nguyên vẹn định dạng gốc. Tầng Bronze mang tính bất biến (Immutable), đóng vai trò bản sao lưu lịch sử cho phép tái tạo lại toàn bộ quy trình khi cần thay đổi thuật toán hoặc khắc phục sự cố.
+3. **Tầng Động cơ xử lý phân tán (Apache Spark Engine)**: PySpark đóng vai trò động cơ tính toán trung tâm chạy trên môi trường bộ nhớ phân tán. Spark nạp dữ liệu từ Bronze, thực thi các bước làm sạch, chuẩn hóa kiểu dữ liệu, thẩm định lược đồ và kiểm định chất lượng dữ liệu thông qua cổng Data Quality Gate.
+4. **Vùng cách ly dữ liệu lỗi (Quarantine Zone)**: Tọa lạc tại khoang chứa `tcmart-quarantine` trên MinIO. Bất kỳ bản ghi nào vi phạm các quy tắc nghiệp vụ số học đều bị PySpark tách luồng và đẩy vào Quarantine Zone dưới dạng Parquet kèm siêu dữ liệu lỗi. Ứng dụng web Java Spring Boot cung cấp giao diện cho chuyên viên quản trị dữ liệu (Data Steward) xem xét, chỉnh sửa và phê duyệt có kiểm soát.
+5. **Tầng Silver (Cleaned & Conformed Zone)**: Dữ liệu đạt chuẩn sau khi vượt qua cổng DQ Gate được nạp vào khoang chứa `tcmart-silver` trên MinIO dưới định dạng bảng bảng mở Apache Iceberg. Tầng Silver xử lý khử trùng lặp bản ghi, quản trị lịch sử biến động cho các bảng chiều theo chuẩn SCD Type 2 và thực thi các giải thuật đối soát liên nguồn (Fintech reconciliation).
+6. **Tầng Gold (Serving & Analytical Zone)**: Được lưu trữ trên hệ quản trị cơ sở dữ liệu phân tích hướng cột ClickHouse. Dữ liệu từ Silver được mô hình hóa theo cấu trúc Galaxy Schema gồm 7 bảng chiều và 5 bảng sự kiện Fact. Dữ liệu được nạp vào ClickHouse thông qua cơ chế bảng tạm Staging và lệnh hoán đổi bảng nguyên tử `EXCHANGE TABLES`, đảm bảo tính sẵn sàng cao và không bao giờ làm gián đoạn các truy vấn đang chạy trên Apache Superset.
+7. **Tầng Điều phối luồng công việc (Apache Airflow)**: Giữ vai trò nhạc trưởng trung tâm, lập lịch định kỳ tự động hóa hàng ngày, quản lý các đồ thị có hướng không chu trình (DAG) và kiểm soát phụ thuộc giữa các tác vụ.
 
 ### 2.3.2. Thiết kế vùng cách ly dữ liệu lỗi (Quarantine Zone) & Vòng đời bản ghi
 
 #### a) Danh mục quy tắc kiểm soát chất lượng dữ liệu
-Khi dữ liệu được trích xuất từ Bronze, bộ lọc PySpark áp dụng bộ quy tắc Soda Core. Các bản ghi vi phạm được bóc tách kèm siêu dữ liệu và đưa vào vùng cách ly:
+Nhằm bảo vệ kho dữ liệu phân tích khỏi các số liệu rác hoặc dữ liệu sai lệch, hệ thống thiết lập bộ quy tắc kiểm định chất lượng dữ liệu (DQ Rules) tự động thực thi tại đường ống Spark:
 
 #### Bảng 2.10: Danh mục mã lỗi và chính sách xử lý tại vùng cách ly Quarantine Zone
-| Mã lỗi chuẩn | Tên lỗi nghiệp vụ | Mô tả nguyên nhân vi phạm | Chính sách phân luồng và xử lý |
-| :--- | :--- | :--- | :--- |
-| `ERR_SCHEMA_INVALID` | Vi phạm lược đồ | Bản ghi thiếu các cột bắt buộc hoặc sai kiểu dữ liệu | Đẩy vào cách ly, kiểm tra tệp nguồn |
-| `ERR_NULL_KEY` | Thiếu khóa định danh | Khóa nghiệp vụ (`order_id`, `product_id`) rỗng | Đẩy vào cách ly, chờ bổ sung định danh |
-| `ERR_INVALID_RANGE` | Giá trị ngoài khoảng | Số lượng bán, đơn giá hoặc giá trị thanh toán mang số âm | Đẩy vào cách ly, chuyển kiểm toán xác minh |
-| `ERR_FK_ORPHAN` | Khóa ngoại mồ côi | Khóa tham chiếu không tồn tại trong bảng danh mục cha | Đẩy vào cách ly, chờ nạp bổ sung danh mục |
-| `ERR_RECON_MISMATCH` | Lệch tiền đối soát | Tiền hóa đơn POS lệch so với sao kê cổng ví điện tử | Đẩy vào cách ly, chờ biên bản đối soát |
-| `ERR_FX_ANOMALY` | Lệch tỷ giá bất thường | Tỷ giá thu ngân áp dụng lệch $> 2\%$ so với ngân hàng | Đẩy vào cảnh báo gian lận kiểm toán |
+
+| Mã vi phạm (Rule Code) | Mức độ nghiêm trọng | Ràng buộc nghiệp vụ kiểm tra | Hành động tự động của Pipeline | Chính sách xử lý của Data Steward |
+|---|---|---|---|---|
+| `DQ_ERR_INVALID_QUANTITY` | CỰC KỲ CAO (CRITICAL) | Số lượng mua `quantity > 0` và `quantity <= 1000` | Cách ly dòng hàng vi phạm vào Quarantine | Kiểm tra hóa đơn gốc, sửa số lượng đúng |
+| `DQ_ERR_NEGATIVE_AMOUNT` | CỰC KỲ CAO (CRITICAL) | Đơn giá và thành tiền `unit_price >= 0`, `line_total >= 0` | Cách ly dòng hàng vi phạm vào Quarantine | Cập nhật lại đơn giá từ danh mục chuẩn |
+| `DQ_ERR_DISCOUNT_EXCEEDS` | CAO (HIGH) | Chiết khấu dòng `line_discount <= line_total` | Cách ly bản ghi vi phạm | Điều chỉnh chiết khấu không vượt giá trị dòng |
+| `DQ_ERR_UNMATCHED_FK` | TRUNG BÌNH (MEDIUM) | Khóa ngoại `customer_id` hoặc `voucher_id` không tồn tại | Gán mã thành viên chưa xác định (ID = 0) | Rà soát thông tin hội viên, cập nhật đúng mã |
+| `DQ_ERR_INVALID_DATE` | CAO (HIGH) | Ngày kết thúc ca `closed_at >= opened_at` | Cách ly phiên ca thu ngân | Xác minh nhật ký đăng nhập, sửa lại giờ đóng ca |
+| `DQ_ERR_EXCEED_TOLERANCE` | CẢNH BÁO (WARNING) | Chênh lệch tiền két ca thu ngân `variance > 500k` | Nạp vào Gold kèm cờ cảnh báo rủi ro | Chuyển biên bản cho Kế toán và Quản lý cửa hàng |
 
 #### b) Máy trạng thái vòng đời bản ghi cách ly (Quarantine Lifecycle State Machine)
-
-```mermaid
-stateDiagram-v2
-    [*] --> PENDING: Phát hiện lỗi khi chạy DQ tầng Silver
-    
-    PENDING --> APPROVED: Data Steward duyệt trên UI (Gán cờ Ignore Rule)
-    PENDING --> REJECTED: Data Steward từ chối (Dữ liệu rác không thể sửa)
-    PENDING --> OUTDATED: Hệ thống phát hiện nguồn đã phát sinh bản ghi mới
-    PENDING --> EXPIRED: Tồn tại quá thời hạn (30 ngày không ai xử lý)
-    
-    APPROVED --> RE_ENQUEUE: Đẩy vào hàng đợi nạp lại
-    RE_ENQUEUE --> [*]: PySpark đọc lại, bỏ qua rule vi phạm và nạp vào Silver
-    REJECTED --> [*]: Lưu trữ lịch sử kiểm toán vĩnh viễn
-    OUTDATED --> [*]: Hủy bỏ không xử lý tiếp
-    EXPIRED --> [*]: Chuyển vào kho lưu trữ nguội (Cold Archive)
-```
+Mỗi bản ghi khi bị chuyển hướng vào vùng cách ly đều trải qua một vòng đời quản trị chặt chẽ được quản lý thông qua máy trạng thái năm nấc:
 
 #### Hình 2.10: Sơ đồ máy trạng thái vòng đời bản ghi cách ly lỗi (Quarantine State Machine)
 
----
+Phân tích sâu luồng chuyển dịch trạng thái trong Hình 2.10:
+- **Trạng thái 1 - `PENDING` (Chờ xử lý)**: Khi động cơ Spark phát hiện một bản ghi vi phạm quy tắc DQ (ví dụ: dòng hàng có số lượng âm `quantity = -3`), bản ghi được đẩy vào khoang lưu trữ Quarantine với trạng thái mặc định là `PENDING`. Bản ghi này bị chặn lại, không cho phép đi tiếp vào Silver.
+- **Tương tác của Data Steward qua giao diện ứng dụng web**: Data Steward mở hồ sơ bản ghi, xem chi tiết dữ liệu lỗi và mã vi phạm. Data Steward có thể thực hiện ba nhánh quyết định:
+  - **Nhánh Chỉnh sửa (`REMEDIATE / EDIT`)**: Data Steward nhập số lượng đúng (ví dụ sửa thành `quantity = 3` dựa trên biên lai quầy thu ngân), ghi rõ lý do giải trình nghiệp vụ và nhấn nút lưu. **Điểm mấu chốt trong thiết kế**: Thao tác lưu sửa đổi này chỉ chuyển bản ghi sang trạng thái `RE_VALIDATE_PENDING` (Sẵn sàng tái kiểm định), hoàn toàn **chưa đưa bản ghi vào tầng Silver**.
+  - **Nhánh Duyệt bỏ qua cảnh báo (`FORCE_APPROVE / IGNORE_RULE`)**: Áp dụng cho các trường hợp ngoại lệ nghiệp vụ có xác nhận bằng văn bản của cấp quản lý. Bản ghi chuyển sang trạng thái `APPROVED_IGNORE_RULE` và được cấp phép nạp vào Silver trong phiên chạy kế tiếp kèm nhãn cảnh báo.
+  - **Nhánh Hủy bỏ (`REJECT / DISCARD`)**: Áp dụng cho các bản ghi rác phát sinh do lỗi kiểm thử hoặc hệ thống lỗi thời không thể khắc phục. Bản ghi chuyển sang trạng thái `REJECTED`, đóng hồ sơ vĩnh viễn và không bao giờ được nạp vào kho dữ liệu.
+- **Tiến trình Tái kiểm định tự động (Automated Re-validation)**: Trong phiên chạy định kỳ tiếp theo của Apache Airflow, tác vụ Spark đọc toàn bộ các bản ghi ở trạng thái `RE_VALIDATE_PENDING`, nạp dữ liệu đã sửa và chạy lại qua toàn bộ bộ quy tắc DQ Gate. Nếu bản ghi đã sửa vượt qua mọi điều kiện kiểm tra, bản ghi sẽ được chuyển trạng thái thành `REMEDIATED_CLEAN` và chính thức được sáp nhập vào tầng Silver. Ngược lại, nếu bản ghi đã sửa vẫn tiếp tục vi phạm quy tắc, hệ thống trả bản ghi về trạng thái `PENDING` kèm thông báo cảnh báo lỗi tái kiểm định.
+- **Trạng thái `EXPIRED` (Hết hạn lưu trữ)**: Đối với các bản ghi ở trạng thái `PENDING` quá 90 ngày mà không có Data Steward nào can thiệp xử lý, hệ thống tự động kích hoạt tiến trình chuyển đổi trạng thái sang `EXPIRED` và đóng gói chuyển sang khoang lưu trữ lạnh (Cold Archive) nhằm tối ưu hóa hiệu năng lưu trữ của hệ thống.
 
 ### 2.3.3. Bảng phân bổ hạn mức tài nguyên bộ nhớ cho máy trạm 16GB RAM
 
-#### Bảng 2.11: Bảng phân bổ hạn mức tài nguyên bộ nhớ Docker Containers
-| Tên dịch vụ Docker | Vai trò chức năng trong kiến trúc | Hạn mức RAM tối đa (`mem_limit`) | Mức RAM cam kết (`mem_reservation`) | Ghi chú vận hành và tối ưu hóa |
-| :--- | :--- | :--- | :--- | :--- |
-| `mssql-source` | Cơ sở dữ liệu nguồn bán lẻ POS (16 bảng) | 1.5 GB | 1.0 GB | Cấu hình giới hạn bộ nhớ đệm Buffer Pool |
-| `minio` | Kho lưu trữ thô và sạch đối tượng S3 | 512 MB | 256 MB | Lưu trữ dữ liệu dạng tệp nhị phân trên ổ đĩa |
-| `clickhouse` | Cơ sở dữ liệu phân tích cột Gold Zone | 1.5 GB | 1.0 GB | Giới hạn bộ nhớ truy vấn và luồng xử lý nền |
-| `airflow` | Bộ điều phối luồng dữ liệu & Spark Batch | 2.5 GB | 1.5 GB | Thực thi PySpark dưới dạng local process |
-| `steward-app` | Cổng web Java Spring Boot quản trị dữ liệu | 512 MB | 256 MB | Tối ưu hóa bộ nhớ JVM (`-Xmx384m`) |
-| `superset` | Nền tảng trực quan hóa báo cáo BI | 768 MB | 512 MB | Kết nối trực tiếp ClickHouse, tắt cache nặng |
-| **Tổng cộng các dịch vụ** | **Toàn bộ hệ thống hoàn chỉnh** | **7.28 GB** | **4.52 GB** | **Nằm an toàn trong trần 12.0 GB RAM Docker** |
+Do toàn bộ hệ thống được triển khai trên môi trường Docker Containers trên một máy trạm đơn thể có dung lượng bộ nhớ vật lý 16 GB RAM, việc hoạch định và giới hạn tài nguyên bộ nhớ cứng (Memory Limit) cho từng dịch vụ là yêu cầu kỹ thuật sống còn nhằm tránh hiện tượng tràn bộ nhớ (Out-of-Memory - OOM Crash):
 
----
+#### Bảng 2.11: Bảng phân bổ hạn mức tài nguyên bộ nhớ Docker Containers
+
+| STT | Dịch vụ (Docker Container) | Ảnh container (Image) | Vai trò trong hệ sinh thái | Mức giới hạn RAM (mem_limit) | Mức RAM tối thiểu (mem_reservation) |
+|---|---|---|---|---|---|
+| 1 | `lakehouse-spark-worker` | bitnami/spark:3.5.0 | Động cơ tính toán phân tán ETL | 2.50 GB | 1.50 GB |
+| 2 | `lakehouse-clickhouse` | clickhouse/clickhouse-server | Cơ sở dữ liệu phân tích hướng cột Gold | 1.50 GB | 1.00 GB |
+| 3 | `lakehouse-minio` | minio/minio:RELEASE | Kho lưu trữ đối tượng Bronze/Silver/Quarantine | 0.50 GB | 0.25 GB |
+| 4 | `lakehouse-airflow-scheduler` | apache/airflow:2.8.1 | Bộ lập lịch và quét DAG | 0.75 GB | 0.50 GB |
+| 5 | `lakehouse-airflow-webserver` | apache/airflow:2.8.1 | Giao diện web quản trị điều phối | 0.50 GB | 0.25 GB |
+| 6 | `lakehouse-postgres-metadata` | postgres:15-alpine | CSDL siêu dữ liệu của Airflow | 0.25 GB | 0.12 GB |
+| 7 | `lakehouse-sqlserver-source` | mcr.microsoft.com/mssql | CSDL nguồn POS bán lẻ (OLTP) | 1.00 GB | 0.50 GB |
+| 8 | `lakehouse-data-steward-app` | openjdk:17-alpine | Ứng dụng web Java Spring Boot | 0.28 GB | 0.15 GB |
+| **TỔNG**| **8 Dịch vụ cốt lõi hoạt động**| | **Ngân sách tài nguyên nền tảng** | **7.28 GB** | **4.27 GB** |
+
+Để hệ thống vận hành trơn tru trong giới hạn 7.28 GB RAM này, kiến trúc áp dụng chiến lược vận hành theo pha (Phase-based Execution Strategy):
+- **Pha 1 (Chuẩn bị và Thu thập)**: Khởi động MinIO, SQL Server và PostgreSQL để phục vụ trích xuất dữ liệu thô.
+- **Pha 2 (Xử lý hàng loạt - Batch ETL)**: Dành trọn vẹn tài nguyên CPU và 2.5 GB RAM cho tiến trình PySpark thực thi tính toán làm sạch, kiểm định DQ và đối soát tài chính.
+- **Pha 3 (Công bố và Khai thác BI)**: Sau khi Spark hoàn tất công việc và giải phóng bộ nhớ, ClickHouse và Apache Superset tiếp nhận tài nguyên để phục vụ người dùng cuối truy vấn báo cáo với tốc độ cao nhất.
 
 ### 2.3.4. Thiết kế luồng xử lý dữ liệu và kịch bản tuần tự có khóa an toàn
 
-```mermaid
-sequenceDiagram
-    autonumber
-    actor Scheduler as Airflow Scheduler
-    participant Lock as Shared Pipeline Lock
-    participant Extractor as Extractor Job
-    participant Bronze as MinIO Bronze Zone (Raw)
-    participant Spark as Spark Cleansing Engine
-    participant QStore as Quarantine Store
-    participant Silver as MinIO Silver Zone (Clean)
-    participant ClickHouse as ClickHouse Gold Layer
-
-    Scheduler->>Lock: Yêu cầu chiếm dụng khóa độc quyền (/tmp/tcmart_pos_pipeline.lock)
-    alt Khóa đang bị tiến trình khác chiếm dụng
-        Lock-->>Scheduler: Ném ngoại lệ BlockingIOError
-        Scheduler-->>Scheduler: Đưa tác vụ vào hàng đợi thử lại sau 5 phút
-    else Chiếm khóa thành công
-        Lock-->>Scheduler: Cấp quyền thực thi
-        Scheduler->>Extractor: Kích hoạt ExtractPosIncremental.py (--run-date)
-        Extractor->>Bronze: Ghi nhận dữ liệu thô CDC dạng Parquet
-        Bronze-->>Extractor: Xác nhận lưu trữ an toàn
-
-        Scheduler->>Spark: Kích hoạt CleanseAndValidateData.py
-        Spark->>Bronze: Đọc dữ liệu thô Parquet
-        Spark->>Spark: Kiểm tra quy tắc Soda Core DQ
-
-        alt Bản ghi vi phạm quy tắc DQ
-            Spark->>QStore: Phân luồng ghi nhận bản ghi lỗi (kèm mã lỗi)
-        else Bản ghi đạt chuẩn
-            Spark->>Silver: Ghi nhận dữ liệu sạch đạt chuẩn vào Silver Zone
-        end
-
-        Scheduler->>Spark: Kích hoạt BuildDimensions.py & BuildFactSales.py
-        Spark->>ClickHouse: Tạo bảng tạm staging_fact_sales và nạp dữ liệu
-        Spark->>ClickHouse: Xóa phân vùng trùng lặp (ALTER TABLE DROP PARTITION)
-        Spark->>ClickHouse: Hoán đổi dữ liệu từ staging sang bảng chính fact_sales
-        ClickHouse-->>Spark: Xác nhận nạp dữ liệu lũy đẳng thành công
-
-        Scheduler->>Lock: Giải phóng khóa tiến trình
-        Lock-->>Scheduler: Khóa khả dụng cho chu kỳ tiếp theo
-    end
-```
+Nhằm ngăn chặn triệt để hiện tượng xung đột tài nguyên hoặc chạy đan xen nhiều phiên xử lý đồng thời làm nhân bản dữ liệu, quy trình nạp dữ liệu tăng trưởng hàng ngày được thiết kế với cơ chế khóa tiến trình lũy đẳng (Idempotent Pipeline Lock):
 
 #### Hình 2.11: Sơ đồ tuần tự quy trình nạp dữ liệu tăng trưởng Idempotent có khóa an toàn
 
----
+Phân tích sâu kịch bản thực thi tuần tự trong Hình 2.11:
+1. **Kiểm tra và chiếm dụng khóa độc quyền**: Vào 01:00 sáng hàng ngày, Airflow Scheduler kích hoạt tác vụ nạp dữ liệu POS. Bước đầu tiên của tiến trình là kiểm tra sự tồn tại của tệp khóa `/tmp/tcmart_pos_pipeline.lock`. Nếu khóa chưa tồn tại, tiến trình tạo tệp khóa và ghi mã định danh phiên chạy (PID) vào tệp. Nếu khóa đang bị chiếm dụng bởi một phiên chạy khác, tiến trình ngay lập tức từ chối chạy, phát tín hiệu bận và yêu cầu Airflow đưa tác vụ vào hàng đợi thử lại (Retry) sau 5 phút.
+2. **Trích xuất tăng trưởng và lưu trữ Bronze Zone**: Spark kết nối tới SQL Server, đọc các bản ghi mới hoặc sửa đổi phát sinh trong ngày `run_date` và ghi nối tiếp vào khoang chứa `MinIO Bronze Zone` dưới dạng các tệp Parquet nguyên bản.
+3. **Làm sạch, kiểm định DQ và phân luồng**: Spark đọc dữ liệu Bronze, chuyển đổi kiểu dữ liệu và chạy qua bộ quy tắc DQ Gate. Các bản ghi lỗi được chuyển hướng ghi vào `MinIO Quarantine Zone`; các bản ghi hợp lệ được ghi nhận vào `MinIO Silver Zone` và thực hiện cập nhật lịch sử SCD Type 2.
+4. **Công bố dữ liệu Gold bằng kỹ thuật Staging Swap**: Dữ liệu Fact Sales từ Silver được Spark nạp vào một bảng tạm trung gian `gold_staging.fact_sales`. Sau khi nạp xong, hệ thống thực thi kiểm tra chất lượng trên bảng tạm. Nếu dữ liệu hợp lệ, lệnh `EXCHANGE TABLES gold.fact_sales AND gold_staging.fact_sales` được thực thi tức thời trên ClickHouse.
+5. **Giải phóng khóa và ghi nhận hoàn tất**: Hệ thống xóa tệp khóa `/tmp/tcmart_pos_pipeline.lock`, ghi nhận nhật ký thành công và gửi thông báo hoàn thành phiên chạy.
 
 ## 2.4. Thiết kế mô hình dữ liệu tầng Gold
 
-Tầng Gold trên ClickHouse được tổ chức theo cấu trúc Star/Galaxy Schema bám sát phương pháp luận Kimball:
+Để đáp ứng các yêu cầu phân tích kinh doanh đa chiều, báo cáo tài chính và trực quan hóa bảng điều khiển với thời gian phản hồi ở mức mili-giây, tầng Gold của hệ thống TC MART Data Lakehouse được thiết kế dựa trên phương pháp luận mô hình hóa dữ liệu chiều của Ralph Kimball. 
 
-```mermaid
-erDiagram
-    DIM_DATE ||--o{ FACT_SALES : "theo_ngay"
-    DIM_STORE ||--o{ FACT_SALES : "tai_cua_hang"
-    DIM_PRODUCT ||--o{ FACT_SALES : "mat_hang"
-    DIM_CUSTOMER ||--o{ FACT_SALES : "khach_hang"
-    DIM_EMPLOYEE ||--o{ FACT_SALES : "nhan_vien"
-    DIM_VOUCHER ||--o{ FACT_SALES : "khuyen_mai"
+Trong các doanh nghiệp bán lẻ quy mô nhỏ với chỉ một quy trình tác nghiệp duy nhất, mô hình hình sao đơn giản (Star Schema) với một bảng sự kiện trung tâm có thể đáp ứng được nhu cầu. Tuy nhiên, đối với một chuỗi bán lẻ đa kênh hiện đại như TC MART, các biến cố nghiệp vụ diễn ra độc lập tại nhiều điểm chạm khác nhau: bán hàng tại quầy, thanh toán đa phương thức, kiểm kê và xuất nhập kho, bàn giao ca thu ngân, và tích lũy điểm thưởng thành viên. Nếu cố tình gộp toàn bộ các quy trình này vào một bảng sự kiện duy nhất, kho dữ liệu sẽ phải đối mặt với sự phân mảnh hạt dữ liệu (Grain Mismatch), sinh ra các giá trị rỗng (NULL) khổng lồ và làm sai lệch nghiêm trọng các phép tính tổng lũy kế. 
 
-    DIM_DATE ||--o{ FACT_PAYMENT : "theo_ngay"
-    DIM_STORE ||--o{ FACT_PAYMENT : "tai_cua_hang"
-    DIM_CUSTOMER ||--o{ FACT_PAYMENT : "khach_tra"
-    DIM_PAYMENT_METHOD ||--o{ FACT_PAYMENT : "kenh_thanh_toan"
-
-    DIM_DATE ||--o{ FACT_CASHIER_SHIFT : "ngay_lam_viec"
-    DIM_STORE ||--o{ FACT_CASHIER_SHIFT : "tai_cua_hang"
-    DIM_EMPLOYEE ||--o{ FACT_CASHIER_SHIFT : "thu_ngan"
-
-    DIM_DATE ||--o{ FACT_INVENTORY : "anh_chup_ngay"
-    DIM_STORE ||--o{ FACT_INVENTORY : "tai_kho"
-    DIM_PRODUCT ||--o{ FACT_INVENTORY : "san_pham"
-
-    DIM_DATE ||--o{ DIM_MARKET : "theo_ngay"
-
-    DIM_CUSTOMER ||--|| CUSTOMER_360 : "hop_nhat_chan_dung"
-
-    DIM_DATE {
-        int date_key PK
-        date date_actual
-        int year
-        int quarter
-        int month
-        int day_of_week
-        boolean is_weekend
-    }
-    DIM_STORE {
-        int store_sk PK
-        string store_code
-        string store_name
-        decimal floor_area_sqm
-        datetime effective_from
-        datetime effective_to
-        int is_current
-        string row_hash
-    }
-    DIM_PRODUCT {
-        int product_sk PK
-        string product_code
-        string barcode
-        string category_name
-        datetime effective_from
-        datetime effective_to
-        int is_current
-        string row_hash
-    }
-    DIM_CUSTOMER {
-        int customer_sk PK
-        string customer_code
-        string phone_number
-        string loyalty_tier
-        datetime effective_from
-        datetime effective_to
-        int is_current
-        string row_hash
-    }
-    DIM_EMPLOYEE {
-        int employee_sk PK
-        string employee_code
-        string employee_name
-        datetime effective_from
-        datetime effective_to
-        int is_current
-        string row_hash
-    }
-    DIM_PAYMENT_METHOD {
-        int payment_method_sk PK
-        string payment_method_code
-        string method_name
-    }
-    DIM_VOUCHER {
-        int voucher_sk PK
-        string voucher_code
-        decimal discount_value
-    }
-    FACT_SALES {
-        bigint sales_key PK
-        int date_key FK
-        int store_sk FK
-        int product_sk FK
-        int customer_sk FK
-        int employee_sk FK
-        int voucher_sk FK
-        int quantity
-        decimal unit_price
-        decimal gross_amount
-        decimal discount_amount
-        decimal net_amount
-    }
-    FACT_PAYMENT {
-        bigint payment_key PK
-        int date_key FK
-        int store_sk FK
-        int customer_sk FK
-        int payment_method_sk FK
-        decimal payment_amount
-        decimal exchange_rate
-        decimal payment_amount_vnd
-    }
-    FACT_INVENTORY {
-        bigint inventory_key PK
-        int date_key FK
-        int store_sk FK
-        int product_sk FK
-        int opening_qty
-        int inbound_qty
-        int outbound_qty
-        int waste_qty
-        int closing_qty
-    }
-    FACT_CASHIER_SHIFT {
-        bigint shift_fact_key PK
-        int date_key FK
-        int store_sk FK
-        int employee_sk FK
-        decimal cash_opening
-        decimal total_cash_sales
-        decimal total_cash_refund
-        decimal system_cash_expected
-        decimal actual_cash_closing
-        decimal cash_variance
-    }
-    DIM_MARKET {
-        int market_key PK
-        int date_key FK
-        string region_code
-        decimal usd_vnd_rate
-        decimal temperature_c
-        decimal rainfall_mm
-    }
-    CUSTOMER_360 {
-        int customer_sk PK
-        decimal lifetime_value
-        int total_orders
-        decimal avg_order_value
-        string preferred_channel
-        string churn_risk_status
-    }
-```
+Do đó, đề tài lựa chọn thiết kế theo mô hình **Galaxy Schema (Fact Constellation Schema - Lược đồ Chòm sao)**: xây dựng nhiều bảng sự kiện Fact độc lập phản ánh từng quy trình kinh doanh riêng biệt, nhưng cùng chia sẻ và kết nối với một tập hợp các bảng chiều chuẩn hóa dùng chung (Conformed Dimensions).
 
 #### Hình 2.12: Sơ đồ quan hệ thực thể mô hình dữ liệu đa chiều Galaxy Schema tầng Gold
 
----
+Phân tích sâu cấu trúc liên kết đa chiều trong sơ đồ Hình 2.12:
+- **Tập hợp bảy bảng chiều dùng chung (Conformed Dimensions)**: Bao gồm `DIM_DATE` (chiều thời gian), `DIM_STORE` (chiều cửa hàng), `DIM_PRODUCT` (chiều sản phẩm), `DIM_CUSTOMER` (chiều khách hàng), `DIM_EMPLOYEE` (chiều nhân viên), `DIM_PAYMENT_METHOD` (chiều phương thức thanh toán) và `DIM_VOUCHER` (chiều mã giảm giá). Các bảng chiều này cung cấp ngữ cảnh phân tích nhất quán xuyên suốt toàn bộ các báo cáo trong doanh nghiệp.
+- **Tập hợp năm bảng sự kiện (Fact Tables) với hạt dữ liệu (Grain) rành mạch**:
+  1. `FACT_SALES`: Hạt dữ liệu là **một dòng sản phẩm trên một hóa đơn bán lẻ** (`order_id`, `line_no`). Bảng này phản ánh chi tiết mặt hàng nào được bán, số lượng bao nhiêu, giá bán niêm yết, chiết khấu được phân bổ và doanh thu thuần tương ứng. Trả lời các câu hỏi: "Mặt hàng sữa TH True Milk 1L đạt doanh thu bao nhiêu trong tháng 10?", "Cửa hàng nào có lượng tiêu thụ dầu ăn cao nhất?".
+  2. `FACT_PAYMENT`: Hạt dữ liệu là **một giao dịch thanh toán thành công theo một phương thức cụ thể** (`order_id`, `payment_method_key`). Bảng này ghi nhận chính xác dòng tiền thanh toán thực tế của khách hàng (tiền mặt, thẻ tín dụng, quét mã VNPay/MoMo). Trả lời các câu hỏi: "Tỷ trọng thanh toán qua ví điện tử chiếm bao nhiêu phần trăm tổng doanh thu?", "Doanh thu thanh toán thẻ tại chi nhánh Cầu Giấy là bao nhiêu?".
+  3. `FACT_INVENTORY`: Hạt dữ liệu là **ảnh chụp tồn kho định kỳ cuối ngày của từng sản phẩm tại từng cửa hàng** (Periodic Snapshot Fact). **Quy tắc nghiệp vụ sống còn về số đo**: Số lượng tồn kho cuối ngày (`closing_stock_qty`) và giá trị tồn kho (`inventory_value_vnd`) là các thước đo cộng dồn bán phần (Semi-Additive Measures). Chúng có thể cộng dồn trên chiều sản phẩm hoặc chiều cửa hàng, nhưng **tuyệt đối không được phép cộng dồn trên chiều thời gian**. Ví dụ: Cửa hàng số 01 có 100 hộp sữa vào ngày 19/10 và 90 hộp vào ngày 20/10; khi lập báo cáo tồn kho 2 ngày, hệ thống lấy số dư của ngày mới nhất (90 hộp), tuyệt đối không được cộng gộp $100 + 90 = 190$ hộp làm sai lệch số liệu tồn kho thực tế!
+  4. `FACT_CASHIER_SHIFT`: Hạt dữ liệu là **một phiên làm việc hoàn chỉnh của một nhân viên thu ngân tại quầy** (Periodic Snapshot theo ca). Bảng ghi nhận số tiền đầu ca, tổng thu tiền mặt trong ca, số tiền kiểm đếm thực tế khi đóng ca, độ lệch két (`variance_amount`) và mã nhãn cảnh báo rủi ro.
+  5. `FACT_LOYALTY`: Hạt dữ liệu là **một sự kiện biến động điểm thưởng của hội viên** (Transaction Fact), ghi nhận số điểm được cộng tích lũy từ đơn hàng hoặc số điểm trừ đi khi đổi quà.
 
 ### 2.4.1. Đặc tả 7 bảng chiều (Dimensions) hỗ trợ SCD Type 2
 
-#### Bảng 2.12: Đặc tả chi tiết 7 bảng chiều trong mô hình dữ liệu đa chiều
-| Tên bảng chiều | Khóa thay thế | Khóa nghiệp vụ | Các thuộc tính mô tả chính | Cơ chế quản trị lịch sử |
-| :--- | :--- | :--- | :--- | :--- |
-| `DIM_DATE` | `date_key` | `date_actual` | Ngày, tháng, năm, quý, thứ, cờ cuối tuần, cờ ngày lễ | Chiều tĩnh (Static Dim), tạo lập sẵn |
-| `DIM_STORE` | `store_sk` | `store_code` | Tên cửa hàng, địa chỉ, quận huyện, diện tích sàn $m^2$ | SCD Type 2 (Lưu vết thay đổi mặt bằng, quản lý) |
-| `DIM_PRODUCT` | `product_sk` | `product_code` | Tên sản phẩm, barcode, ngành hàng, quy cách bao bì | SCD Type 2 (Lưu vết thay đổi phân loại, quy cách) |
-| `DIM_CUSTOMER` | `customer_sk` | `customer_code` | Họ tên, SĐT chuẩn hóa, ngày đăng ký, hạng thẻ thành viên | SCD Type 2 (Lưu vết lịch sử thăng hạng thẻ) |
-| `DIM_EMPLOYEE` | `employee_sk` | `employee_code` | Họ tên nhân viên, chức danh công việc, cửa hàng trực thuộc | SCD Type 2 (Lưu vết lịch sử điều chuyển chi nhánh) |
-| `DIM_PAYMENT_METHOD` | `payment_method_sk`| `payment_code` | Tên hình thức, nhóm phương thức (tiền mặt, thẻ, ví) | SCD Type 1 (Cập nhật ghi đè mô tả) |
-| `DIM_VOUCHER` | `voucher_sk` | `voucher_code` | Tên chương trình ưu đãi, hình thức giảm giá, giá trị giảm | SCD Type 1 (Cập nhật thông tin khuyến mại) |
+Các bảng chiều trong mô hình đa chiều được đặc tả chi tiết với đầy đủ khóa nghiệp vụ, khóa thay thế nhân tạo và các thuộc tính phân tích:
 
----
+#### Bảng 2.12: Đặc tả chi tiết 7 bảng chiều trong mô hình dữ liệu đa chiều
+
+| Tên bảng chiều | Khóa thay thế (Surrogate Key) | Khóa tự nhiên (Business Key) | Thuộc tính phân tích chính | Cơ chế quản trị lịch sử biến động |
+|---|---|---|---|---|
+| `DIM_DATE` | `date_key` (YYYYMMDD) | `date_actual` (Date) | Ngày, Tháng, Quý, Năm, Thứ trong tuần, Chỉ dấu cuối tuần, Tên ngày lễ | Chiều tĩnh (Static Dimension), sinh trước 10 năm |
+| `DIM_STORE` | `store_key` (Int32) | `store_id` (Varchar) | Tên cửa hàng, Địa chỉ, Quận/Huyện, Tỉnh/Thành phố, Khu vực, Người quản lý | SCD Type 2: Theo dõi biến động người quản lý |
+| `DIM_PRODUCT` | `product_key` (Int32) | `product_id` (Varchar) | Tên sản phẩm, Ngành hàng, Phân nhóm, Nhà cung cấp, Đơn vị tính, Mã vạch | SCD Type 2: Theo dõi thay đổi nhóm hàng, nhà cung cấp |
+| `DIM_CUSTOMER` | `customer_key` (Int32) | `customer_id` (Varchar) | Họ tên, Số điện thoại, Email, Giới tính, Hạng thành viên, Ngày đăng ký | SCD Type 2: Theo dõi nâng/hạ hạng thẻ hội viên |
+| `DIM_EMPLOYEE` | `employee_key` (Int32) | `employee_id` (Varchar) | Họ tên nhân viên, Vị trí công tác, Cửa hàng trực thuộc, Trạng thái làm việc | SCD Type 2: Theo dõi luân chuyển cửa hàng, thăng tiến |
+| `DIM_PAYMENT_METHOD`| `payment_method_key` (Int32)| `payment_method_code` | Tên phương thức, Loại hình (CASH, CARD, EWALLET), Đơn vị cung cấp cổng | SCD Type 2: Theo dõi biến động chính sách cổng |
+| `DIM_VOUCHER` | `voucher_key` (Int32) | `voucher_code` (Varchar) | Tên chương trình, Loại chiết khấu (Số tiền, %), Mức giảm tối đa, Ngày hết hạn | SCD Type 2: Theo dõi sửa đổi điều kiện khuyến mãi |
+
+#### Cơ chế quản trị lịch sử biến động SCD Type 2:
+Ngoại trừ `DIM_DATE` là bảng chiều thời gian tĩnh được khởi tạo sẵn, sáu bảng chiều còn lại đều áp dụng kỹ thuật quản trị lịch sử thay đổi chậm dạng hai (Slowly Changing Dimensions Type 2). Mỗi bảng chiều được bổ sung bốn trường kỹ thuật cốt lõi:
+- `effective_from`: Mốc thời gian (Timestamp) bắt đầu có hiệu lực của phiên bản thuộc tính.
+- `effective_to`: Mốc thời gian hết hiệu lực của phiên bản (được gán bằng giá trị NULL hoặc `9999-12-31 23:59:59` cho phiên bản đang hiện hành).
+- `is_current`: Cờ chỉ thị nhị phân (1 là phiên bản hiện tại, 0 là phiên bản lịch sử cũ).
+- `row_hash`: Chuỗi băm mật mã học MD5 tính toán từ toàn bộ các thuộc tính nghiệp vụ cần theo dõi. Khi nạp dữ liệu từ Bronze sang Silver, Spark tính toán giá trị `row_hash` mới và so sánh với phiên bản đang hiện hành trong kho dữ liệu:
+  - Nếu `row_hash` không đổi: Bỏ qua, không sinh thêm bản ghi.
+  - Nếu `row_hash` thay đổi: Hệ thống đóng phiên bản cũ bằng cách cập nhật `effective_to = current_timestamp()` và `is_current = 0`; đồng thời chèn một dòng mới với khóa thay thế `surrogate_key` mới, gán `effective_from = current_timestamp()`, `effective_to = NULL` và `is_current = 1`.
+
+#### Nguyên tắc tra cứu khóa chiều theo thời điểm phát sinh sự kiện (Point-in-Time Lookup):
+Khi nạp các bảng sự kiện Fact (như `FACT_SALES`), hệ thống không tra cứu khóa thay thế của sản phẩm hay khách hàng dựa trên phiên bản hiện hành (`is_current = 1`), mà thực hiện so khớp dựa trên thời điểm phát sinh giao dịch $T_{event}$:
+$$T_{event} \in [	ext{effective\_from}, 	ext{effective\_to})$$
+Cơ chế này đảm bảo tính đúng đắn lịch sử tuyệt đối: nếu một nhân viên chuyển công tác từ Cửa hàng Đống Đa sang Cửa hàng Cầu Giấy vào ngày 01/10/2026, toàn bộ các đơn hàng do nhân viên này bán trong tháng 09/2026 vẫn được ghi nhận doanh thu chính xác cho Cửa hàng Đống Đa, không bị chuyển dịch sai lệch sang Cửa hàng Cầu Giấy.
+
+Bên cạnh đó, toàn bộ các bảng chiều đều khởi tạo sẵn bản ghi đầu tiên có khóa `surrogate_key = 0` đại diện cho **Thành viên chưa xác định (Unknown Member)** với các thuộc tính mang giá trị `N/A`. Khi đơn hàng bán lẻ có trường khách hàng hoặc voucher bị NULL, Fact sẽ liên kết an toàn tới khóa 0 thay vì lưu giá trị NULL, bảo vệ tính toàn vẹn tham chiếu của cơ sở dữ liệu.
 
 ### 2.4.2. Đặc tả 5 bảng sự kiện (Fact Tables) tầng Gold
 
-Tầng Gold ClickHouse tổ chức 5 bảng sự kiện tương ứng với 5 quy trình nghiệp vụ trọng tâm, được tối ưu hóa cho động cơ MergeTree với khóa sắp xếp (ORDER BY) và phân vùng thời gian (PARTITION BY):
+Năm bảng sự kiện tầng Gold được cấu trúc chặt chẽ trên ClickHouse với động cơ `MergeTree`, phân loại số đo và thiết lập khóa sắp xếp (Primary Sort Key) tối ưu hóa tốc độ quét bộ nhớ:
 
 #### Bảng 2.13: Đặc tả chi tiết 5 bảng sự kiện (Fact Tables) tầng Gold
-| Tên bảng sự kiện | Hạt dữ liệu (Grain) | Các khóa ngoại tham chiếu (Foreign Keys) | Các chỉ số đo lường chính (Metrics) | Cơ chế phân vùng & Tối ưu hóa |
-| :--- | :--- | :--- | :--- | :--- |
-| `FACT_SALES` | 1 dòng chi tiết sản phẩm trên hóa đơn | `date_key`, `store_sk`, `product_sk`, `customer_sk`, `employee_sk`, `voucher_sk` | `quantity`, `unit_price`, `discount_amount`, `line_total`, `gross_margin` | Phân vùng theo tháng `toYYYYMM(order_date)`, sắp xếp `(store_sk, product_sk, date_key)` |
-| `FACT_ORDER_PAYMENT` | 1 lượt giao dịch thanh toán của đơn hàng | `date_key`, `store_sk`, `customer_sk`, `payment_method_sk` | `payment_amount`, `fee_amount`, `net_received`, `settlement_variance` | Phân vùng theo tháng `toYYYYMM(payment_date)`, sắp xếp `(store_sk, payment_method_sk, date_key)` |
-| `FACT_CASHIER_SHIFT` | 1 ca làm việc của nhân viên thu ngân | `date_key`, `store_sk`, `employee_sk` | `opening_cash`, `closing_cash_actual`, `expected_cash`, `cash_difference`, `refund_amount` | Phân vùng theo tháng `toYYYYMM(shift_date)`, sắp xếp `(store_sk, employee_sk, date_key)` |
-| `FACT_INVENTORY_SNAPSHOT` | 1 mặt hàng tại 1 kho / chi nhánh cuối ngày | `date_key`, `store_sk`, `product_sk` | `quantity_on_hand`, `reorder_point`, `receipt_qty`, `shrinkage_qty`, `audit_variance` | Phân vùng theo tháng `toYYYYMM(snapshot_date)`, sắp xếp `(store_sk, product_sk, date_key)` |
-| `FACT_DAILY_RECONCILIATION` | 1 giao dịch đối soát POS vs Fintech | `date_key`, `store_sk`, `payment_method_sk` | `pos_gross_amount`, `gateway_gross_amount`, `gateway_fee`, `recon_variance` | Phân vùng theo tháng `toYYYYMM(recon_date)`, sắp xếp `(payment_method_sk, date_key)` |
 
----
+| Tên bảng sự kiện | Hạt dữ liệu (Grain) | Các khóa ngoại liên kết (Foreign Keys) | Các thước đo định lượng (Measures) | Khóa sắp xếp ClickHouse (ORDER BY) |
+|---|---|---|---|---|
+| `FACT_SALES` | 1 dòng sản phẩm trên đơn hàng | `date_key`, `store_key`, `product_key`, `customer_key`, `employee_key`, `voucher_key` | `quantity` (Cộng được), `unit_price`, `line_total_gross`, `line_discount_allocated`, `line_net_amount` (Cộng được) | `(store_key, date_key, product_key, order_id)` |
+| `FACT_PAYMENT` | 1 giao dịch thanh toán trên đơn hàng | `date_key`, `store_key`, `customer_key`, `employee_key`, `payment_method_key` | `tender_amount_vnd` (Cộng được toàn phần), `change_amount_vnd` | `(store_key, date_key, payment_method_key, order_id)` |
+| `FACT_INVENTORY` | Ảnh chụp tồn kho cuối ngày của từng sản phẩm tại từng cửa hàng | `date_key`, `store_key`, `product_key` | `closing_stock_qty` (Cộng được bán phần), `inventory_value_vnd` (Cộng được bán phần) | `(store_key, date_key, product_key)` |
+| `FACT_CASHIER_SHIFT` | 1 phiên làm việc của nhân viên thu ngân | `date_key`, `store_key`, `employee_key`, `shift_key` | `opening_cash`, `cash_sales_gross`, `cash_refund`, `expected_cash`, `closing_cash_actual`, `variance_amount` (Cộng được) | `(store_key, date_key, employee_key, shift_id)` |
+| `FACT_LOYALTY` | 1 giao dịch tích/tiêu điểm thưởng hội viên | `date_key`, `customer_key`, `store_key` | `points_change` (Cộng được), `points_balance` (Cộng được bán phần) | `(customer_key, date_key, order_id)` |
+
+Khóa sắp xếp `ORDER BY` trong bảng đặc tả ClickHouse được lựa chọn theo đúng thứ tự ưu tiên của các mẫu truy vấn phân tích thường gặp: lọc theo cửa hàng (`store_key`), sau đó lọc theo khoảng thời gian (`date_key`) và nhóm sản phẩm (`product_key`). Cấu trúc này cho phép ClickHouse tận dụng tối đa chỉ mục thưa (Sparse Index), loại bỏ các hạt dữ liệu (Granules) không liên quan ngay từ bộ nhớ đệm RAM mà không cần đọc toàn bộ dữ liệu từ đĩa.
 
 ### 2.4.3. Bảng phân tích hợp nhất chân dung khách hàng đa kênh (Customer 360)
 
-```mermaid
-flowchart LR
-    subgraph RawSources ["Nguồn Dữ Liệu Khách Hàng"]
-        POS["Dữ Liệu Đơn Hàng POS\n(Bán lẻ tại quầy siêu thị)"]
-        ECOM["Dữ Liệu Sự Kiện TMĐT\n(Ứng dụng Mobile / Web)"]
-    end
-
-    subgraph UnificationEngine ["Tiến Trình Hợp Nhất PySpark"]
-        CLEAN["Chuẩn hóa SĐT Việt Nam\n(Regex: +84, 09x, 08x)"]
-        MATCH["Đối soát thực thể (Entity Resolution)\nKhớp mã khách hàng hoặc SĐT"]
-        METRICS["Tính toán bộ chỉ số hành vi\n- CLV (Customer Lifetime Value)\n- AOV (Average Order Value)\n- Churn Risk Prediction"]
-    end
-
-    subgraph GoldServing ["Bảng Đích Customer 360 (ClickHouse)"]
-        C360[("Bảng Tổng Hợp CUSTOMER_360\n- customer_sk (PK)\n- lifetime_value\n- total_orders\n- avg_order_value\n- preferred_category\n- preferred_channel (Offline vs Online)\n- churn_risk_status (Active / At-Risk)")]
-    end
-
-    POS --> CLEAN
-    ECOM --> CLEAN
-    CLEAN --> MATCH
-    MATCH --> METRICS
-    METRICS --> C360
-```
+Trong môi trường bán lẻ đa kênh, một khách hàng thường xuyên tương tác đồng thời qua nhiều kênh: mua trực tiếp tại siêu thị (kênh Offline POS) và đặt hàng qua ứng dụng di động hoặc website (kênh Online E-Commerce). Để cung cấp góc nhìn toàn diện 360 độ về giá trị khách hàng cho bộ phận Tiếp thị và Chăm sóc khách hàng, hệ thống xây dựng bảng phân tích hợp nhất `dim_customer_360`:
 
 #### Hình 2.13: Sơ đồ luồng xử lý hợp nhất chân dung khách hàng đa kênh Customer 360
 
----
+Phân tích sâu quy trình hợp nhất trong Hình 2.13:
+1. **Chuẩn hóa số điện thoại định danh**: Do số điện thoại là thông tin liên lạc duy nhất xuất hiện ở cả hai kênh, hệ thống áp dụng hàm chuẩn hóa Regex để đưa toàn bộ số điện thoại về định dạng chuẩn 10 chữ số của Việt Nam: loại bỏ toàn bộ khoảng trắng, dấu chấm, dấu gạch nối và chuyển đổi các đầu số quốc tế `+84` hoặc `84` về đầu số `0` (ví dụ: `+84.912.345.678` $
+ightarrow$ `0912345678`).
+2. **Khớp nối định danh xác định (Deterministic Identity Resolution)**: Thực hiện phép nối ngoài toàn phần (Full Outer Join) giữa tập dữ liệu khách hàng POS và khách hàng E-Commerce dựa trên số điện thoại chuẩn hóa. Hệ thống xác định chỉ dấu `is_omnichannel_customer = 1` nếu khách hàng có giao dịch mua sắm ở cả hai kênh.
+3. **Tổng hợp số đo chi tiêu**: Tính toán tổng chi tiêu quan sát thực tế từ kênh trực tiếp (`total_offline_spend`), tổng chi tiêu từ kênh trực tuyến (`total_online_spend`) và tổng giá trị khách hàng quan sát được:
+   $$	ext{total\_clv} = 	ext{total\_offline\_spend} + 	ext{total\_online_spend}$$
+   **Lưu ý học thuật quan trọng**: Giá trị `total_clv` trong thiết kế hiện tại là tổng số tiền chi tiêu lịch sử thực tế mà khách hàng đã thanh toán qua các giao dịch thành công. Đây là một số đo hồi cứu (Descriptive Metric), cần được phân biệt rõ với chỉ số giá trị vòng đời dự báo (Predictive Customer Lifetime Value - pCLV) hoặc mô hình dự báo tỷ lệ rời bỏ (Churn Prediction) vốn đòi hỏi các thuật toán học máy chuyên sâu sẽ được đề xuất tại Chương 5.
 
 ## Tóm tắt chương 2
 
-Chương 2 đã hoàn thành toàn diện công tác phân tích nghiệp vụ và thiết kế kiến trúc hệ thống cho đề tài **TC MART Data Lakehouse** bám sát các tiêu chuẩn kỹ thuật phần mềm và kỹ thuật dữ liệu doanh nghiệp:
-1. **Phân tích yêu cầu và phân quyền**: Khảo sát hiện trạng, mô hình hóa phân quyền 4 tầng (Hình 2.3), xây dựng sơ đồ phân cấp chức năng BFD (Hình 2.4), sơ đồ Use Case tổng quát (Hình 2.5) cùng 2 sơ đồ Use Case chi tiết (Hình 2.6, 2.5) và 4 bảng kịch bản đặc tả nghiệp vụ chi tiết.
-2. **Khảo sát dữ liệu đa nguồn**: Mô hình hóa sơ đồ ERD 16 bảng POS nguồn chuẩn 3NF (Hình 2.1) và cấu trúc hướng đối tượng các nguồn phi quan hệ (Hình 2.2), giải quyết 4 bài toán kinh doanh then chốt (Split-tender, Cash Variance, SLA kho, Đối soát chéo).
-3. **Thiết kế kiến trúc và kiểm soát lỗi**: Thiết lập kiến trúc tổng thể Medallion 3 tầng trong môi trường Docker Compose (Hình 2.9), thiết kế Vùng cách ly dữ liệu lỗi Quarantine Zone với máy trạng thái 5 nấc hoàn chỉnh (Hình 2.10) có sự tham gia của Java Spring Boot Data Steward; thiết lập ngân sách tài nguyên bộ nhớ tối ưu cho máy trạm 16GB RAM với hạn mức an toàn 7.28 GB RAM.
-4. **Mô hình hóa dữ liệu đa chiều tầng Gold**: Thiết kế hoàn chỉnh lược đồ Galaxy Schema trên ClickHouse (Hình 2.12) gồm 7 bảng chiều SCD Type 2, 5 bảng sự kiện và sơ đồ luồng xử lý hợp nhất chân dung khách hàng Customer 360 (Hình 2.13).
-5. **Mô hình hóa kịch bản tuần tự**: Xây dựng 2 sơ đồ Sequence Diagram mô tả chính xác cơ chế khóa tiến trình lũy đẳng (Hình 2.11) và giải thuật đối soát chéo liên nguồn (Hình 2.8).
+Chương 2 đã hoàn thành toàn diện công tác phân tích nghiệp vụ và thiết kế kiến trúc kỹ thuật hệ thống cho đề tài **TC MART Data Lakehouse** bám sát các tiêu chuẩn kỹ thuật phần mềm và kỹ thuật dữ liệu doanh nghiệp hiện đại:
+1. **Khảo sát dữ liệu đa nguồn**: Đã phân tích chi tiết đặc tả kỹ thuật, lược đồ quan hệ chuẩn 3NF của 16 bảng cơ sở dữ liệu POS trên SQL Server (Hình 2.1) cùng các chứng từ kho vận Excel GRN, biên bản kiểm kê CSV, luồng sự kiện TMĐT JSON Lines và tệp sao kê quyết toán Fintech (Hình 2.2).
+2. **Đặc tả bài toán nghiệp vụ**: Đã phân tích 4 vai trò tác nhân với mô hình phân quyền bảo mật 4 tầng (Hình 2.3); xây dựng sơ đồ phân cấp chức năng BFD 5 khối (Hình 2.4); thiết lập sơ đồ Use Case tổng quát và 2 phân hệ chi tiết (Hình 2.5 - 2.7) kèm 4 kịch bản đặc tả chi tiết (UC01 - UC04); đồng thời hình thức hóa 4 bài toán nghiệp vụ trọng tâm (Split-tender, Ca thu ngân, SLA kho vận, Đối soát chéo Fintech kèm Sequence Diagram Hình 2.8) dựa trên một bộ ví dụ số học minh họa xuyên suốt.
+3. **Thiết kế kiến trúc và cách ly lỗi**: Đã thiết lập bản thiết kế kiến trúc tổng thể Data Lakehouse 3 tầng Medallion tích hợp Vùng cách ly lỗi Quarantine Zone trên MinIO (Hình 2.9); mô hình hóa máy trạng thái vòng đời bản ghi cách ly 5 nấc có sự tương tác của ứng dụng web Java Spring Boot Data Steward (Hình 2.10); hoạch định ngân sách tài nguyên bộ nhớ tối ưu 7.28 GB RAM Docker cho máy trạm 16GB; và đặc tả quy trình nạp dữ liệu lũy đẳng có khóa an toàn (Hình 2.11).
+4. **Mô hình hóa dữ liệu đa chiều tầng Gold**: Đã thiết kế hoàn chỉnh lược đồ Galaxy Schema trên ClickHouse (Hình 2.12) gồm 7 bảng chiều chuẩn hóa quản trị lịch sử biến động SCD Type 2, 5 bảng sự kiện Fact phản ánh đầy đủ các quy trình kinh doanh và quy trình hợp nhất chân dung khách hàng đa kênh Customer 360 (Hình 2.13).
 
-Toàn bộ 13 sơ đồ kiến trúc, mô hình dữ liệu và quy trình tuần tự được thiết kế đồng bộ bằng mã nguồn **Mermaid**, tạo tiền đề trực quan, chính xác để triển khai mã nguồn và đường ống dữ liệu tại Chương 3.
+Toàn bộ các thiết kế kiến trúc, mô hình dữ liệu, quy tắc kiểm định chất lượng và giải thuật đối soát trong Chương 2 là kim chỉ nam trực tiếp để hiện thực hóa mã nguồn các đường ống dữ liệu tại Chương 3.
