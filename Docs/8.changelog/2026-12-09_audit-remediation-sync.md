@@ -20,3 +20,8 @@
    - Bổ sung cơ chế xử lý Kimball Quarantined Dimension Member cho `DIM_CUSTOMER` trong `UtilsSpark.lookup_dim_key`.
 5. **Trung thực học thuật & Phân định 4 mức trạng thái (Mục 2.2.6 & Bảng 2.14 mới)**:
    - Bổ sung **Bảng 2.14** phân định rõ 4 mức (`Đã kiểm thử` / `Đã triển khai` / `Đã thiết kế` / `Đề xuất`) theo quy tắc `ACADEMIC_REPORT_RULES.md`: hạ khẳng định rõ ràng cho Split-tender đa phương thức trên nguồn POS, Tỷ giá FX (USD/EUR) qua Open Exchange Rates API thật, Procurement Gold (`FACT_GOODS_RECEIPT`) và tích hợp tự động E-commerce/Customer360.
+
+## Bổ sung nghiệm thu cuối cùng (T8.2 — 09/12/2026)
+
+- **Báo cáo kiểm tra chéo sau khắc phục (append-only)**: tạo mới `Docs/6. Test/0.common/audit_kiem_tra_cheo_20261209_sau_khac_phuc.md` tổng hợp bảng so sánh Trước/Sau, kết quả **178/178 tests PASS** (`145` Python unit + `8` Live integration + `25` Java Steward), bằng chứng lũy đẳng 100% trên 12/12 bảng Gold (`Run A == Run B v2`), giải trình `FACT_PAYMENT` vs `FACT_SALES` khớp 0,00 ₫, đối chiếu 10/10 KPI Superset vs ClickHouse và 4 lỗi thực chiến đã khắc phục (`4e08fc0`, `5fcff16`, `2eedf2c`, `c8645fa`).
+- **Bộ 15 ảnh bằng chứng Chương 4**: lưu trọn vẹn tại `Docs/6. Test/0.common/audit_20261209_images/` phủ đủ 5 giao diện thật (Superset 4 dashboard, ClickHouse Play, Airflow, MinIO, Java Data Steward).
