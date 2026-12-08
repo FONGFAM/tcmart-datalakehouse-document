@@ -1,14 +1,17 @@
 # 1. TÀI LIỆU ĐẶC TẢ NGHIỆP VỤ TỔNG QUAN TOÀN DỰ ÁN (MASTER BUSINESS SPECIFICATION)
 ## 1.1. HỆ THỐNG DATA LAKEHOUSE CHO CHUỖI SIÊU THỊ BÁN LẺ ĐA KÊNH TC MART
 
-> Status: PARTIAL
-> Verified against: integration/lakehouse-baseline/6b14d52
-> Last verified: 2026-11-03
+> **Status**: VERIFIED BASELINE + VISION ARCHITECTURE
+> **Verified against**: `tcmart_datalakehouse` `main` (`ccd1dbe` — 178/178 tests PASS)
+> **Last verified**: 2026-12-09
+> **Tài liệu liên kết**: [`02_business_rules_common.md`](./02_business_rules_common.md) | [`08_tham_chieu_nganh_ban_le_da_kenh_va_lakehouse.md`](./08_tham_chieu_nganh_ban_le_da_kenh_va_lakehouse.md)
 
 > **Implementation status and scope boundary:** Các chương dưới đây giữ lại
-> vision và target design lịch sử. Baseline hiện tại đã hợp nhất 5 nhóm ETL,
-> nhưng không đồng nghĩa mọi nguồn, mart, ML và reconciliation đã chạy
-> production.
+> tầm nhìn tổng thể (Enterprise Vision) cho chuỗi bán lẻ đa kênh, đồng thời
+> phân định rành mạch giữa phần **`IMPLEMENTED`** (đã chạy E2E & kiểm chứng
+> 178/178 tests trên `main/ccd1dbe`), phần **`TARGET_UPGRADE (U1–U6)`** (nâng cấp
+> sắp tới) và phần **`PLANNED/FUTURE`** (Oracle, PostgreSQL, MongoDB, XML/CDC/Kafka,
+> Prophet ML). Không suy diễn các hạng mục tầm nhìn thành tính năng đã chạy production.
 
 ---
 
@@ -39,18 +42,17 @@
 6. [CHƯƠNG 6: DỰ BÁO NHU CẦU TIÊU DÙNG VÀ TỐI ƯU TỒN KHO (DEMAND FORECASTING ML)](#chương-6-dự-báo-nhu-cầu-tiêu-dùng-và-tối-ưu-tồn-kho)
 7. [CHƯƠNG 7: CHIẾN LƯỢC TRIỂN KHAI PHÂN NHÁNH VÀ TỐI ƯU TÀI NGUYÊN (16GB RAM BUDGET)](#chương-7-chiến-lược-triển-khai-phân-nhánh)
 
-### 1.2.1. Ranh giới triển khai của baseline 2026-11-03
+### 1.2.1. Ranh giới triển khai thực tế (`main/ccd1dbe` — 2026-12-09)
 
-- Current pipeline scope: Retail POS, External Rates & Weather, E-commerce
-  events, Fintech Settlement và Procurement/Warehouse.
-- Current Gold schema: 7 dimensions và 5 facts theo DDL ClickHouse hiện tại.
-- Oracle, PostgreSQL, MongoDB production, XML/CDC/Kafka, Prophet,
-  `FACT_FORECAST`, toàn bộ mart mở rộng và realtime SLA là `PLANNED/FUTURE`
-  nếu chưa có code, container và test runtime tương ứng.
-- Data Steward approval/edit flow phải được đánh giá theo implementation Java
-  trong baseline; không suy rộng từ mô tả FastAPI hoặc mock fallback.
-- Các số liệu latency, volume và “dưới 1 giây” là mục tiêu cần benchmark, không
-  phải kết quả đo đã xác nhận.
+- **`IMPLEMENTED` (đã kiểm chứng E2E + 178/178 tests PASS)**:
+  - **Nguồn POS SQL Server 2022 (16 bảng CamelCase)** + **MinIO Bronze (`_BATCH_COMMITTED`)** + **Apache Iceberg Silver** (`MERGE INTO` lũy đẳng, bộ quy tắc DQ `config_data_quality.yml`).
+  - **12 bảng Gold lõi trên ClickHouse 24.3** (Atomic Staging `EXCHANGE TABLES`): 7 Conformed Dimensions (SCD Type 2 + `DIM_DATE` 60 ngày lễ VN) và 5 Fact Tables (`FACT_SALES`, `FACT_PAYMENT`, `FACT_LOYALTY`, `FACT_CASHIER_SHIFT` 13 cột, `FACT_INVENTORY`), đã chứng minh lũy đẳng 100% qua 2 run liên tiếp (`Run A == Run B v2`).
+  - **Đối soát Fintech** (`ExtractFintechSettlement` → `ReconcileFintechPayments`, loại bỏ 100% `CASH`) và **Vòng đời Quarantine tự động** (`MaintainQuarantineLifecycle`: `EXPIRED` 30 ngày / `OUTDATED`) trên DAG `tcmart_daily_incremental`.
+  - **Data Steward Portal (Java 17 Spring Boot)**: bảo mật Spring Security HTTP Basic (`401` & `/health` `200`), bắt buộc `reason`, lịch sử quyết định bất biến append-only `steward_decisions/<sha256>/<epoch_ms>.json`, phân trang & KPI server-side (cache 30s).
+  - **Apache Superset 3.1.0**: 4 Dashboard (`published`), 21/21 Chart trả dữ liệu thật khớp ClickHouse 0 sai lệch, hỗ trợ auto-import (`infra/bi/dashboards/tcmart_dashboards.zip`).
+  - **Kiểm thử**: `145` Python unit tests (`make test`) + `8` Live integration tests (`make test-integration`) + `25` Java Steward tests (`mvn verify`) = **178/178 PASS**.
+- **`TARGET_UPGRADE (U1–U6)`** *(xem chi tiết Gap Analysis tại `08_tham_chieu_nganh_ban_le_da_kenh_va_lakehouse.md`)*: Chuẩn hóa dữ liệu mẫu thực tế (`U1.1`–`U1.6` gồm `shift_id`, `DQ_INV_03 <= 50,000`, Fintech STP 95%, Loyalty `REDEEM`, Split-Tender POS, Voucher Largest Remainder), demo sống Closed-Loop Steward (`U2`), SCD2 2 phiên bản + Iceberg Time-Travel (`U3`), tối ưu Incremental ≤ 6–8 phút (`U4`), Fintech MDR/T+1 (`U5`), Omnichannel C360 & Data Observability Mart (`U6`).
+- **`PLANNED/FUTURE`**: Oracle WMS, PostgreSQL CRM, MongoDB production, XML e-Invoice, Debezium/Kafka CDC streaming, Prophet ML (`FACT_FORECAST`), FX ngoại tệ USD/EUR qua Open Exchange Rates API thật và cụm Cloud đa nút.
 
 ---
 
@@ -294,10 +296,10 @@ Dữ liệu vi phạm chất lượng được xử lý theo 2 luồng:
   - Map mã danh mục cũ sang mã mới thông qua từ điển quy đổi.
 - **Luồng 2 — Vùng cách ly (Quarantine Zone) & Người duyệt (Data Steward)**:
   - Bản ghi lỗi nặng (lệch tiền toán học, sai khóa ngoại, mã sản phẩm không tồn tại) lập tức bị loại khỏi pipeline chính và ghi vào `s3a://tcmart-quarantine/`.
-  - Cổng thông tin **Data Steward Portal (FastAPI Web App)** hiển thị danh sách các bản ghi lỗi kèm lý do vi phạm. Nhân viên nghiệp vụ có thể:
-    1. `APPROVE`: Xác nhận bỏ qua lỗi và cho phép nạp.
-    2. `REJECT`: Từ chối vĩnh viễn bản ghi.
-    3. `EDIT & APPROVE`: Sửa lại giá trị sai lệch và phê duyệt nạp lại, lưu kèm toàn bộ Audit Log (ai sửa, giá trị trước/sau sửa, thời gian sửa).
+  - Cổng thông tin **Data Steward Portal (Java 17 Spring Boot Web App — `IMPLEMENTED`)** bảo vệ bằng Spring Security HTTP Basic, hỗ trợ phân trang & tổng hợp KPI server-side, hiển thị danh sách bản ghi `OPEN` kèm mã quy tắc vi phạm. Nhân viên nghiệp vụ có thể:
+    1. `Phê duyệt ngoại lệ` (`ignore`): Ghi nhận quyết định ngoại lệ kiểm toán kèm lý do (`reason`) bắt buộc và ẩn khỏi danh sách chờ (không tự ý đưa bản ghi vi phạm vượt rào vào Silver).
+    2. `Từ chối` (`reject`): Từ chối vĩnh viễn bản ghi rác kèm lý do (`reason`) bắt buộc.
+    3. `Sửa dữ liệu` (`edit`): Chỉnh sửa payload JSON hợp lệ kèm lý do (`reason`) bắt buộc để pipeline tái kiểm định tự động ở phiên chạy kế tiếp; mọi quyết định được lưu thành lịch sử bất biến append-only (`steward_decisions/<sha256>/<epoch_ms>.json`) kèm `decided_by` và `decided_at`.
 
 ---
 
@@ -415,9 +417,9 @@ Tại tầng Gold (ClickHouse OLAP Engine), dữ liệu được tổ chức the
 4. **`FACT_LOYALTY` (Grain: 1 giao dịch biến động điểm thưởng của khách hàng)**:
    - Khóa ngoại: `date_key`, `customer_key`.
    - Chỉ số: `points_change` (+ cộng điểm đơn hàng, - trừ điểm đổi quà), `transaction_type`.
-5. **`FACT_CASHIER_SHIFT` (Grain: 1 ca làm việc của thu ngân tại cửa hàng)**:
-   - Khóa ngoại: `date_key`, `store_key`, `employee_key`.
-   - Chỉ số: `opening_cash` (tiền két đầu ca), `system_expected_cash` (tiền phần mềm tính), `actual_closing_cash` (tiền thực đếm), `variance_amount` (chênh lệch thừa/thiếu).
+5. **`FACT_CASHIER_SHIFT` (Grain: 1 ca làm việc của thu ngân tại cửa hàng — 13 cột, `IMPLEMENTED`)**:
+   - Khóa ngoại: `shift_key`, `date_key`, `store_key`, `employee_key`, `shift_id`.
+   - Chỉ số: `opening_cash` (tiền két đầu ca), `cash_sales_gross` (tổng thu tiền mặt bán hàng trong ca), `expected_cash` (tiền lý thuyết), `closing_cash` (tiền thực đếm), `variance_amount` (chênh lệch thừa/thiếu), `audit_status` (`RISK_HIGH_SHORTAGE`, `SHORTAGE`, `BALANCED`, `SURPLUS`).
 
 ---
 
