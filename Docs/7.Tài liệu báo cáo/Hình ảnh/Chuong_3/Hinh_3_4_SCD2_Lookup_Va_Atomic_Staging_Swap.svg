@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="720" viewBox="0 0 1440 720">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="720.0" y="34.4" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" font-weight="bold" text-anchor="middle" fill="#1b365d">TRA CỨU KHÓA CHIỀU SCD TYPE 2 VÀ CÔNG BỐ NGUYÊN TỬ CLICKHOUSE (GoldPublish.py)</text>
+<rect x="35" y="70" width="655" height="605" rx="6" fill="#ffffff" stroke="#5a6c7d" stroke-width="2"/>
+<rect x="35" y="70" width="655" height="40" rx="6" fill="#ebf3f9" stroke="#5a6c7d" stroke-width="2"/>
+<text x="362.5" y="93.6" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="bold" text-anchor="middle" fill="#1b365d">CHẶNG A: TRA CỨU KHÓA THAY THẾ (UtilsSpark.lookup_dim_key)</text>
+<rect x="65" y="135" width="595" height="130" rx="6" fill="#ffffff" stroke="#1b365d" stroke-width="2"/>
+<rect x="65" y="135" width="595" height="38" rx="6" fill="#f2f4f7" stroke="#1b365d" stroke-width="2"/>
+<text x="362.5" y="157.6" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="bold" text-anchor="middle" fill="#1b365d">1. Quản Trị Phiên Bản Chiều (BuildDimensions.py)</text>
+<text x="362.5" y="202.7" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">• Khởi tạo sẵn Unknown Member: surrogate_key = 0</text>
+<text x="362.5" y="222.8" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">• So khớp mã băm MD5 row_hash trên thuộc tính cấu trúc</text>
+<text x="362.5" y="242.9" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">• Đổi hash -&gt; đóng bản cũ (is_current=0), mở bản mới (is_current=1)</text>
+<rect x="65" y="295" width="595" height="155" rx="6" fill="#ffffff" stroke="#1b365d" stroke-width="2"/>
+<rect x="65" y="295" width="595" height="38" rx="6" fill="#fef6e6" stroke="#1b365d" stroke-width="2"/>
+<text x="362.5" y="317.6" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="bold" text-anchor="middle" fill="#1b365d">2. Tra Cứu Point-in-Time Theo Thời Điểm Giao Dịch</text>
+<text x="362.5" y="375.2" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">• Điều kiện kết nối: T_event thuộc [effective_from, effective_to)</text>
+<text x="362.5" y="395.3" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">• Khóa ngoại nguồn IS NULL (khách vãng lai / không voucher) -&gt; Key = 0</text>
+<text x="362.5" y="415.4" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">• Khóa ngoại != NULL nhưng không khớp -&gt; Ném ValueError (Fail-fast)</text>
+<rect x="65" y="480" width="595" height="165" rx="6" fill="#eaf7ee" stroke="#1b365d" stroke-width="2"/>
+<text x="362.5" y="533.6" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="bold" text-anchor="middle" fill="#1b365d">3. Ngoại Lệ Có Kiểm Soát: Quarantined Dimension Member</text>
+<text x="362.5" y="560.5" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">• Đọc danh sách customer_id đang OPEN trong Quarantine (DQ_CUST_02)</text>
+<text x="362.5" y="580.6" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">• Cho phép ánh xạ có kiểm soát vào customer_key = 0 kèm cảnh báo</text>
+<text x="362.5" y="600.7" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">• Bảo toàn 100% doanh thu hóa đơn thực tế trên FACT_SALES</text>
+<polyline points="362,265 362,295" fill="none" stroke="#1b365d" stroke-width="2"/>
+<polygon points="362,295 357.2,285.1 366.8,285.1" fill="#1b365d"/>
+<polyline points="362,450 362,480" fill="none" stroke="#1b365d" stroke-width="2"/>
+<polygon points="362,480 357.2,470.1 366.8,470.1" fill="#1b365d"/>
+<rect x="730" y="70" width="675" height="605" rx="6" fill="#ffffff" stroke="#5a6c7d" stroke-width="2"/>
+<rect x="730" y="70" width="675" height="40" rx="6" fill="#eaf7ee" stroke="#5a6c7d" stroke-width="2"/>
+<text x="1067.5" y="93.6" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="bold" text-anchor="middle" fill="#1b365d">CHẶNG B: CÔNG BỐ NGUYÊN TỬ ZERO-DOWNTIME (CLICKHOUSE)</text>
+<rect x="760" y="135" width="615" height="110" rx="6" fill="#ffffff" stroke="#1b365d" stroke-width="2"/>
+<rect x="760" y="135" width="615" height="38" rx="6" fill="#f2f4f7" stroke="#1b365d" stroke-width="2"/>
+<text x="1067.5" y="157.6" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="bold" text-anchor="middle" fill="#1b365d">Bước 1: Tạo Bảng Tạm Cô Lập Theo Phiên Chạy</text>
+<text x="1067.5" y="192.8" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">CREATE TABLE gold.&lt;table&gt;__stage_&lt;uuid&gt; AS gold.&lt;table&gt;</text>
+<text x="1067.5" y="212.9" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">Nạp DataFrame qua ClickHouse JDBC (Bảng chính vẫn phục vụ BI bình</text>
+<text x="1067.5" y="233.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">thường)</text>
+<rect x="760" y="275" width="615" height="125" rx="6" fill="#ffffff" stroke="#1b365d" stroke-width="2"/>
+<rect x="760" y="275" width="615" height="38" rx="6" fill="#fef6e6" stroke="#1b365d" stroke-width="2"/>
+<text x="1067.5" y="297.6" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="bold" text-anchor="middle" fill="#1b365d">Bước 2: Cổng Thẩm Định Hậu Nạp Trên Bảng Tạm</text>
+<text x="1067.5" y="340.2" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">• Kiểm tra tổng dòng count() khớp số bản ghi DataFrame</text>
+<text x="1067.5" y="360.3" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">• Kiểm tra duy nhất hạt dữ liệu: count() == uniqExact(primary_key)</text>
+<text x="1067.5" y="380.4" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">• Kiểm tra 0 dòng mang khóa thay thế NULL</text>
+<rect x="760" y="435" width="295" height="210" rx="6" fill="#eaf7ee" stroke="#1b365d" stroke-width="2"/>
+<text x="907.5" y="479.6" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="bold" text-anchor="middle" fill="#1b365d">Nhánh Đạt Chuẩn:</text>
+<text x="907.5" y="502.4" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="bold" text-anchor="middle" fill="#1b365d">Hoán Đổi Nguyên Tử</text>
+<text x="907.5" y="529.3" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">EXCHANGE TABLES</text>
+<text x="907.5" y="549.4" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">gold.&lt;table&gt; AND</text>
+<text x="907.5" y="569.5" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">gold.&lt;table&gt;__stage_&lt;uuid&gt;</text>
+<text x="907.5" y="589.6" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">(Tức thời ở mức metadata)</text>
+<text x="907.5" y="609.7" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">Sau đó DROP bảng tạm</text>
+<rect x="1080" y="435" width="295" height="210" rx="6" fill="#fdeded" stroke="#1b365d" stroke-width="2"/>
+<text x="1227.5" y="479.6" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="bold" text-anchor="middle" fill="#1b365d">Nhánh Vi Phạm / Lỗi:</text>
+<text x="1227.5" y="502.4" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="bold" text-anchor="middle" fill="#1b365d">Hủy Bỏ An Toàn</text>
+<text x="1227.5" y="529.3" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">DROP TABLE</text>
+<text x="1227.5" y="549.4" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">gold.&lt;table&gt;__stage_&lt;uuid&gt;</text>
+<text x="1227.5" y="569.5" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">Ném ngoại lệ dừng Task</text>
+<text x="1227.5" y="589.6" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">Bảng gold.&lt;table&gt; đang chạy</text>
+<text x="1227.5" y="609.7" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">ĐƯỢC BẢO TOÀN 100%</text>
+<polyline points="660,372 760,190" fill="none" stroke="#1b365d" stroke-width="2"/>
+<polygon points="760,190 759.4,201.0 751.0,196.4" fill="#1b365d"/>
+<polyline points="1067,245 1067,275" fill="none" stroke="#1b365d" stroke-width="2"/>
+<polygon points="1067,275 1062.2,265.1 1071.8,265.1" fill="#1b365d"/>
+<polyline points="950,400 907,435" fill="none" stroke="#1b365d" stroke-width="2"/>
+<polygon points="907,435 911.7,425.0 917.7,432.5" fill="#1b365d"/>
+<polyline points="1180,400 1227,435" fill="none" stroke="#1b365d" stroke-width="2"/>
+<polygon points="1227,435 1216.2,432.9 1221.9,425.2" fill="#1b365d"/>
+</svg>

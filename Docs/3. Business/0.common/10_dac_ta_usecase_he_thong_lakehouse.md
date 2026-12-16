@@ -59,7 +59,7 @@ flowchart LR
 | `UC-008` | Xuất bản nguyên tử Gold (Staging Table + `EXCHANGE TABLES`) | `FUNC-TCM-004` | `FEAT-TCM-004-03` | `BR-GOLD-001..003` | `IMPLEMENTED` |
 | `UC-009` | Hợp nhất chân dung khách hàng đa kênh (`Customer 360`) | `FUNC-TCM-005` | `FEAT-TCM-005-01` | `BR-C360-001..002` | `TARGET_UPGRADE (U6)` |
 | `UC-010` | Tổng hợp chỉ số Data Observability (5 trụ cột) | `FUNC-TCM-005` | `FEAT-TCM-005-02` | `BR-DQ-001..004` | `TARGET_UPGRADE (U6)` |
-| `UC-011` | Xác thực HTTP Basic & Xem danh sách/KPI Quarantine phân trang | `FUNC-TCM-006` | `FEAT-TCM-006-01` | `BR-DQ-005` | `IMPLEMENTED` |
+| `UC-011` | Truy cập Cổng Data Steward & Xem danh sách/KPI Quarantine phân trang | `FUNC-TCM-006` | `FEAT-TCM-006-01` | `BR-DQ-005` | `IMPLEMENTED` |
 | `UC-012` | Sửa payload JSON bản ghi lỗi (`edit`) kèm lý do bắt buộc | `FUNC-TCM-006` | `FEAT-TCM-006-02` | `BR-DQ-003` | `IMPLEMENTED` |
 | `UC-013` | Phê duyệt ngoại lệ kiểm toán (`ignore`) kèm lý do bắt buộc | `FUNC-TCM-006` | `FEAT-TCM-006-03` | `BR-DQ-003` | `IMPLEMENTED` |
 | `UC-014` | Từ chối bản ghi rác (`reject`) & lưu nhật ký bất biến | `FUNC-TCM-006` | `FEAT-TCM-006-04` | `BR-DQ-003` | `IMPLEMENTED` |
@@ -212,7 +212,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    A["Trình duyệt truy cập http://localhost:8000/"] --> B{"Spring Security HTTP Basic"}
+    A["Trình duyệt truy cập http://localhost:8000/"] --> B["Định danh X-Steward-User & Tải Snapshot Cache 30s"]
     B -- "Chưa xác thực" --> C["HTTP 401 Unauthorized"]
     B -- "Hợp lệ" --> D["MH-TCM-006-01: 4 KPI + Chip bảng + 20 dòng/trang"]
     D -- "Bấm Sửa dữ liệu" --> E["MH-TCM-006-02 (#editModal) → POST /api/edit"]

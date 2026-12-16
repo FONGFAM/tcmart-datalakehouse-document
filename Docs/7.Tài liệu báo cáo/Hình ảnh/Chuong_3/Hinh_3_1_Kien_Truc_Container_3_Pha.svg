@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="760" viewBox="0 0 1440 760">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="720.0" y="34.4" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" font-weight="bold" text-anchor="middle" fill="#1b365d">KIẾN TRÚC TRIỂN KHAI 7 CONTAINER DOCKER THEO 3 PHA (MÁY TRẠM 16 GB RAM)</text>
+<rect x="30" y="62" width="420" height="520" rx="6" fill="#ffffff" stroke="#5a6c7d" stroke-width="2"/>
+<rect x="30" y="62" width="420" height="40" rx="6" fill="#ebf3f9" stroke="#5a6c7d" stroke-width="2"/>
+<text x="240.0" y="85.6" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="bold" text-anchor="middle" fill="#1b365d">PHA 1: make up-sources (2.00 GB)</text>
+<rect x="60" y="130" width="360" height="170" rx="6" fill="#ffffff" stroke="#1b365d" stroke-width="2"/>
+<rect x="60" y="130" width="360" height="38" rx="6" fill="#f2f4f7" stroke="#1b365d" stroke-width="2"/>
+<text x="240.0" y="152.6" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="bold" text-anchor="middle" fill="#1b365d">1. tcmart-mssql (:1433)</text>
+<text x="240.0" y="207.6" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">SQL Server 2022 Developer</text>
+<text x="240.0" y="227.7" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">CSDL nguồn retail_pos_db</text>
+<text x="240.0" y="247.8" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">16 bảng 3NF CamelCase</text>
+<text x="240.0" y="267.9" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">mem_limit: 1.50 GB (res: 1.00 GB)</text>
+<rect x="60" y="345" width="360" height="195" rx="6" fill="#ffffff" stroke="#1b365d" stroke-width="2"/>
+<rect x="60" y="345" width="360" height="38" rx="6" fill="#f2f4f7" stroke="#1b365d" stroke-width="2"/>
+<text x="240.0" y="367.6" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="bold" text-anchor="middle" fill="#1b365d">2. tcmart-minio (:9000 / :9001)</text>
+<text x="240.0" y="425.1" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">Object Storage chuẩn S3 API</text>
+<text x="240.0" y="445.2" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">• tcmart-bronze (+ _commits)</text>
+<text x="240.0" y="465.2" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">• tcmart-silver (Apache Iceberg)</text>
+<text x="240.0" y="485.4" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">• tcmart-quarantine (JSONL + Audit)</text>
+<text x="240.0" y="505.4" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">mem_limit: 0.50 GB (res: 0.25 GB)</text>
+<rect x="480" y="62" width="510" height="520" rx="6" fill="#ffffff" stroke="#5a6c7d" stroke-width="2"/>
+<rect x="480" y="62" width="510" height="40" rx="6" fill="#eaf7ee" stroke="#5a6c7d" stroke-width="2"/>
+<text x="735.0" y="85.6" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="bold" text-anchor="middle" fill="#1b365d">PHA 2: make up-lakehouse (4.75 GB)</text>
+<rect x="505" y="118" width="460" height="135" rx="6" fill="#ffffff" stroke="#1b365d" stroke-width="2"/>
+<rect x="505" y="118" width="460" height="38" rx="6" fill="#f2f4f7" stroke="#1b365d" stroke-width="2"/>
+<text x="735.0" y="140.6" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="bold" text-anchor="middle" fill="#1b365d">5. tcmart-airflow (:8080)</text>
+<text x="735.0" y="188.2" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">Airflow 2.9.3 + PySpark 3.5 local[2] (512m/512m)</text>
+<text x="735.0" y="208.2" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">Nạp sẵn 6 Connector JAR offline (/opt/spark-jars)</text>
+<text x="735.0" y="228.4" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">mem_limit: 2.50 GB (res: 1.00 GB)</text>
+<rect x="505" y="272" width="220" height="125" rx="6" fill="#ffffff" stroke="#1b365d" stroke-width="2"/>
+<rect x="505" y="272" width="220" height="38" rx="6" fill="#f2f4f7" stroke="#1b365d" stroke-width="2"/>
+<text x="615.0" y="294.6" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="bold" text-anchor="middle" fill="#1b365d">4. tcmart-airflow-db</text>
+<text x="615.0" y="337.2" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">PostgreSQL 15 (:5432)</text>
+<text x="615.0" y="357.3" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">Metadata Airflow</text>
+<text x="615.0" y="377.4" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">mem_limit: 0.25 GB</text>
+<rect x="745" y="272" width="220" height="125" rx="6" fill="#ffffff" stroke="#1b365d" stroke-width="2"/>
+<rect x="745" y="272" width="220" height="38" rx="6" fill="#f2f4f7" stroke="#1b365d" stroke-width="2"/>
+<text x="855.0" y="294.6" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="bold" text-anchor="middle" fill="#1b365d">6. tcmart-steward</text>
+<text x="855.0" y="337.2" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">Java 17 Spring (:8000)</text>
+<text x="855.0" y="357.3" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">Server-Side + Cache 30s</text>
+<text x="855.0" y="377.4" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">mem_limit: 0.50 GB</text>
+<rect x="505" y="418" width="460" height="140" rx="6" fill="#ffffff" stroke="#1b365d" stroke-width="2"/>
+<rect x="505" y="418" width="460" height="38" rx="6" fill="#f2f4f7" stroke="#1b365d" stroke-width="2"/>
+<text x="735.0" y="440.6" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="bold" text-anchor="middle" fill="#1b365d">3. tcmart-clickhouse (:8123 / :9000)</text>
+<text x="735.0" y="480.6" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">ClickHouse 24.3 Columnar OLAP (database gold)</text>
+<text x="735.0" y="500.7" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">12 bảng Galaxy Schema (7 DIM + 5 FACT)</text>
+<text x="735.0" y="520.8" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">Atomic Staging + EXCHANGE TABLES | mem_limit: 1.50</text>
+<text x="735.0" y="540.9" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">GB</text>
+<rect x="1020" y="62" width="390" height="520" rx="6" fill="#ffffff" stroke="#5a6c7d" stroke-width="2"/>
+<rect x="1020" y="62" width="390" height="40" rx="6" fill="#fef6e6" stroke="#5a6c7d" stroke-width="2"/>
+<text x="1215.0" y="85.6" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="bold" text-anchor="middle" fill="#1b365d">PHA 3: make up-bi (0.75 GB)</text>
+<rect x="1045" y="130" width="340" height="210" rx="6" fill="#ffffff" stroke="#1b365d" stroke-width="2"/>
+<rect x="1045" y="130" width="340" height="38" rx="6" fill="#f2f4f7" stroke="#1b365d" stroke-width="2"/>
+<text x="1215.0" y="152.6" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="bold" text-anchor="middle" fill="#1b365d">7. tcmart-superset (:8088)</text>
+<text x="1215.0" y="217.6" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">Apache Superset 3.1.0</text>
+<text x="1215.0" y="237.7" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">superset-init.sh tự nạp:</text>
+<text x="1215.0" y="257.8" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">tcmart_dashboards.zip</text>
+<text x="1215.0" y="277.9" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">4 Dashboards • 21 Charts</text>
+<text x="1215.0" y="297.9" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">mem_limit: 0.75 GB (res: 0.50 GB)</text>
+<rect x="1045" y="375" width="340" height="170" rx="6" fill="#fef6e6" stroke="#5a6c7d" stroke-width="2"/>
+<text x="1215.0" y="411.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="bold" text-anchor="middle" fill="#1b365d">Chiến lược Giải phóng RAM</text>
+<text x="1215.0" y="437.9" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">Trước khi bật Pha 3:</text>
+<text x="1215.0" y="458.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">docker stop tcmart-airflow</text>
+<text x="1215.0" y="478.1" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">tcmart-airflow-db tcmart-mssql</text>
+<text x="1215.0" y="498.2" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">tcmart-steward</text>
+<text x="1215.0" y="518.3" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">-&gt; Cụm BI chỉ tốn ~1.2 GB RAM</text>
+<rect x="30" y="615" width="1380" height="115" rx="6" fill="#ebf3f9" stroke="#1b365d" stroke-width="2"/>
+<text x="720.0" y="644.6" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="bold" text-anchor="middle" fill="#1b365d">Mạng cầu nối nội bộ thống nhất: tcmart-network (external: true) &amp; Quản trị bí mật: infra/.env (${VAR:?})</text>
+<text x="720.0" y="675.8" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">Kết nối tên định danh nội bộ: tcmart-mssql:1433 • tcmart-minio:9000 • tcmart-clickhouse:8123 • tcmart-airflow-db:5432</text>
+<text x="720.0" y="695.9" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#141c24">Tổng hạn mức cấu hình 7 container: 7.50 GB (Không chạy đồng thời Airflow/Spark Pha 2 và Superset Pha 3 -&gt; 0 lần OOM)</text>
+<polyline points="420,200 505,185" fill="none" stroke="#1b365d" stroke-width="2"/>
+<polygon points="505,185 496.1,191.4 494.4,182.0" fill="#1b365d"/>
+<polyline points="420,440 505,210" fill="none" stroke="#1b365d" stroke-width="2"/>
+<polygon points="505,210 506.1,220.9 497.1,217.6" fill="#1b365d"/>
+<polyline points="420,465 745,335" fill="none" stroke="#5a6c7d" stroke-width="2" stroke-dasharray="8 6"/>
+<polygon points="745,335 737.6,343.1 734.0,334.2" fill="#5a6c7d"/>
+<polyline points="735,253 735,272" fill="none" stroke="#1b365d" stroke-width="2"/>
+<polyline points="965,488 1045,240" fill="none" stroke="#1b365d" stroke-width="3"/>
+<polygon points="1045,240 1046.5,250.9 1037.4,248.0" fill="#1b365d"/>
+</svg>

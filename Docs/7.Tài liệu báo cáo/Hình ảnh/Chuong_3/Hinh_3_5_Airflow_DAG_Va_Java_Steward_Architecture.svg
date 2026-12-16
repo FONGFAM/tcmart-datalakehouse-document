@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="740" viewBox="0 0 1440 740">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="720.0" y="34.4" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" font-weight="bold" text-anchor="middle" fill="#1b365d">ĐIỀU PHỐI AIRFLOW DAG TUẦN TỰ VÀ KIẾN TRÚC ỨNG DỤNG JAVA 17 DATA STEWARD</text>
+<rect x="35" y="65" width="1370" height="275" rx="6" fill="#ffffff" stroke="#5a6c7d" stroke-width="2"/>
+<rect x="35" y="65" width="1370" height="40" rx="6" fill="#ebf3f9" stroke="#5a6c7d" stroke-width="2"/>
+<text x="720.0" y="88.6" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="bold" text-anchor="middle" fill="#1b365d">LUỒNG ĐIỀU PHỐI DAG HÀNG NGÀY: tcmart_daily_incremental (max_active_runs = 1, Callbacks.py)</text>
+<rect x="60" y="130" width="305" height="175" rx="6" fill="#ffffff" stroke="#1b365d" stroke-width="2"/>
+<rect x="60" y="130" width="305" height="38" rx="6" fill="#eaf7ee" stroke="#1b365d" stroke-width="2"/>
+<text x="212.5" y="151.7" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#1b365d">Task 1: run_pos_incremental</text>
+<text x="212.5" y="211.9" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="normal" text-anchor="middle" fill="#141c24">RunPosPipeline.py</text>
+<text x="212.5" y="230.6" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="normal" text-anchor="middle" fill="#141c24">Chiếm khóa tệp độc quyền</text>
+<text x="212.5" y="249.4" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="normal" text-anchor="middle" fill="#141c24">/tmp/tcmart_pos_pipeline.lock</text>
+<text x="212.5" y="268.1" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="normal" text-anchor="middle" fill="#141c24">Bronze -&gt; Silver -&gt; 12 bảng Gold</text>
+<polyline points="365,217 395,217" fill="none" stroke="#1b365d" stroke-width="3"/>
+<polygon points="395,217 385.1,221.8 385.1,212.2" fill="#1b365d"/>
+<rect x="395" y="130" width="305" height="175" rx="6" fill="#ffffff" stroke="#1b365d" stroke-width="2"/>
+<rect x="395" y="130" width="305" height="38" rx="6" fill="#f2f4f7" stroke="#1b365d" stroke-width="2"/>
+<text x="547.5" y="151.7" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#1b365d">Task 2: extract_fintech</text>
+<text x="547.5" y="211.9" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="normal" text-anchor="middle" fill="#141c24">ExtractFintechSettlement.py</text>
+<text x="547.5" y="230.6" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="normal" text-anchor="middle" fill="#141c24">Quét thư mục drop/</text>
+<text x="547.5" y="249.4" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="normal" text-anchor="middle" fill="#141c24">Kiểm tra Header &amp; MD5</text>
+<text x="547.5" y="268.1" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="normal" text-anchor="middle" fill="#141c24">Đẩy Bronze + lưu archive/</text>
+<polyline points="700,217 730,217" fill="none" stroke="#1b365d" stroke-width="3"/>
+<polygon points="730,217 720.1,221.8 720.1,212.2" fill="#1b365d"/>
+<rect x="730" y="130" width="305" height="175" rx="6" fill="#ffffff" stroke="#1b365d" stroke-width="2"/>
+<rect x="730" y="130" width="305" height="38" rx="6" fill="#f2f4f7" stroke="#1b365d" stroke-width="2"/>
+<text x="882.5" y="151.7" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#1b365d">Task 3: reconcile_fintech</text>
+<text x="882.5" y="211.9" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="normal" text-anchor="middle" fill="#141c24">ReconcileFintechPayments.py</text>
+<text x="882.5" y="230.6" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="normal" text-anchor="middle" fill="#141c24">Lọc bỏ 100% CASH</text>
+<text x="882.5" y="249.4" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="normal" text-anchor="middle" fill="#141c24">Full Outer Join đối soát</text>
+<text x="882.5" y="268.1" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="normal" text-anchor="middle" fill="#141c24">Xuất Quarantine JSONL</text>
+<polyline points="1035,217 1065,217" fill="none" stroke="#1b365d" stroke-width="3"/>
+<polygon points="1065,217 1055.1,221.8 1055.1,212.2" fill="#1b365d"/>
+<rect x="1065" y="130" width="305" height="175" rx="6" fill="#ffffff" stroke="#1b365d" stroke-width="2"/>
+<rect x="1065" y="130" width="305" height="38" rx="6" fill="#eaf7ee" stroke="#1b365d" stroke-width="2"/>
+<text x="1217.5" y="151.7" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#1b365d">Task 4: maintain_quarantine</text>
+<text x="1217.5" y="211.9" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="normal" text-anchor="middle" fill="#141c24">MaintainQuarantineLifecycle.py</text>
+<text x="1217.5" y="230.6" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="normal" text-anchor="middle" fill="#141c24">Đóng bản ghi &gt; 30d (EXPIRED)</text>
+<text x="1217.5" y="249.4" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="normal" text-anchor="middle" fill="#141c24">Đóng bản ghi cũ (OUTDATED)</text>
+<text x="1217.5" y="268.1" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="normal" text-anchor="middle" fill="#141c24">Làm mới snapshot OPEN</text>
+<rect x="35" y="375" width="1370" height="330" rx="6" fill="#ffffff" stroke="#5a6c7d" stroke-width="2"/>
+<rect x="35" y="375" width="1370" height="40" rx="6" fill="#fef6e6" stroke="#5a6c7d" stroke-width="2"/>
+<text x="720.0" y="398.6" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="bold" text-anchor="middle" fill="#1b365d">KIẾN TRÚC PHÂN LỚP ỨNG DỤNG QUẢN TRỊ NGOẠI LỆ: JAVA 17 SPRING BOOT DATA STEWARD (:8000)</text>
+<rect x="60" y="445" width="290" height="225" rx="6" fill="#ffffff" stroke="#1b365d" stroke-width="2"/>
+<rect x="60" y="445" width="290" height="56" rx="6" fill="#f2f4f7" stroke="#1b365d" stroke-width="2"/>
+<text x="205.0" y="466.7" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#1b365d">1. Tầng Giao Diện &amp; Kiểm</text>
+<text x="205.0" y="488.2" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#1b365d">Toán</text>
+<text x="205.0" y="542.1" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="normal" text-anchor="middle" fill="#141c24">• Mở trực tiếp mạng nội bộ (:8000)</text>
+<text x="205.0" y="560.9" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="normal" text-anchor="middle" fill="#141c24">• Định danh X-Steward-User +</text>
+<text x="205.0" y="579.6" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="normal" text-anchor="middle" fill="#141c24">/health</text>
+<text x="205.0" y="598.4" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="normal" text-anchor="middle" fill="#141c24">• Giao diện index.html + main.js</text>
+<text x="205.0" y="617.1" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="normal" text-anchor="middle" fill="#141c24">• Ô nhập reason bắt buộc</text>
+<text x="205.0" y="635.9" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="normal" text-anchor="middle" fill="#141c24">(&lt;= 300 ký tự) &amp; kiểm tra JSON</text>
+<rect x="395" y="445" width="310" height="225" rx="6" fill="#ffffff" stroke="#1b365d" stroke-width="2"/>
+<rect x="395" y="445" width="310" height="38" rx="6" fill="#ebf3f9" stroke="#1b365d" stroke-width="2"/>
+<text x="550.0" y="466.7" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#1b365d">2. QuarantineController.java</text>
+<text x="550.0" y="542.5" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="normal" text-anchor="middle" fill="#141c24">• GET /?page=1&amp;size=20&amp;table=&amp;q=</text>
+<text x="550.0" y="561.2" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="normal" text-anchor="middle" fill="#141c24">• Tổng hợp 4 thẻ KPI server-side</text>
+<text x="550.0" y="580.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="normal" text-anchor="middle" fill="#141c24">(Giảm HTML 218.6MB -&gt; 110.5KB)</text>
+<text x="550.0" y="598.8" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="normal" text-anchor="middle" fill="#141c24">• POST /api/edit | /approve | /reject</text>
+<text x="550.0" y="617.5" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="normal" text-anchor="middle" fill="#141c24">• Trả HTTP 400 nếu thiếu reason</text>
+<rect x="750" y="445" width="305" height="225" rx="6" fill="#ffffff" stroke="#1b365d" stroke-width="2"/>
+<rect x="750" y="445" width="305" height="38" rx="6" fill="#ebf3f9" stroke="#1b365d" stroke-width="2"/>
+<text x="902.5" y="466.7" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#1b365d">3. MinioService.java</text>
+<text x="902.5" y="542.5" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="normal" text-anchor="middle" fill="#141c24">• Đọc snapshot JSONL từ MinIO</text>
+<text x="902.5" y="561.2" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="normal" text-anchor="middle" fill="#141c24">• Bộ đệm (Cache) 30 giây trong RAM</text>
+<text x="902.5" y="580.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="normal" text-anchor="middle" fill="#141c24">phản hồi &lt; 0.9s cho &gt;50.000 dòng</text>
+<text x="902.5" y="598.8" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="normal" text-anchor="middle" fill="#141c24">• Tự gọi invalidateCache() ngay khi</text>
+<text x="902.5" y="617.5" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="normal" text-anchor="middle" fill="#141c24">ghi quyết định mới; lỗi -&gt; HTTP 503</text>
+<rect x="1100" y="445" width="280" height="225" rx="6" fill="#ffffff" stroke="#1b365d" stroke-width="2"/>
+<rect x="1100" y="445" width="280" height="38" rx="6" fill="#eaf7ee" stroke="#1b365d" stroke-width="2"/>
+<text x="1240.0" y="466.7" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#1b365d">4. MinIO tcmart-quarantine</text>
+<text x="1240.0" y="542.5" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="normal" text-anchor="middle" fill="#141c24">• quarantine_records/</text>
+<text x="1240.0" y="561.2" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="normal" text-anchor="middle" fill="#141c24">&lt;TABLE&gt;.jsonl (Bản ghi OPEN)</text>
+<text x="1240.0" y="580.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="normal" text-anchor="middle" fill="#141c24">• steward_decisions/</text>
+<text x="1240.0" y="598.8" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="normal" text-anchor="middle" fill="#141c24">&lt;sha256&gt;/&lt;epoch_ms&gt;.json</text>
+<text x="1240.0" y="617.5" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="normal" text-anchor="middle" fill="#141c24">(Nhật ký bất biến append-only)</text>
+<polyline points="350,557 395,557" fill="none" stroke="#1b365d" stroke-width="2"/>
+<polygon points="395,557 385.1,561.8 385.1,552.2" fill="#1b365d"/>
+<polyline points="705,557 750,557" fill="none" stroke="#1b365d" stroke-width="2"/>
+<polygon points="750,557 740.1,561.8 740.1,552.2" fill="#1b365d"/>
+<polyline points="1055,557 1100,557" fill="none" stroke="#1b365d" stroke-width="2"/>
+<polygon points="1100,557 1090.1,561.8 1090.1,552.2" fill="#1b365d"/>
+</svg>

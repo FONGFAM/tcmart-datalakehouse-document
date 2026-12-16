@@ -71,7 +71,7 @@ Mỗi hội đồng thường chỉ cho **10–15 phút** (gồm trình bày sli
      ORDER BY table;
      ```
 
-     *(Kết quả: `FACT_SALES = 123,633`, `FACT_PAYMENT = 42,290`, `FACT_LOYALTY = 45,000`, `FACT_CASHIER_SHIFT = 5,000`, `FACT_INVENTORY = 9,800`, cùng 7 bảng DIM).*
+     *(Kết quả: `FACT_SALES = 123,319`, `FACT_PAYMENT = 43,069` (gồm `873` đơn Split-Tender), `FACT_LOYALTY = 45,000`, `FACT_CASHIER_SHIFT = 5,000`, `FACT_INVENTORY = 19,600` (2 ngày snapshot), cùng 7 bảng DIM).*
   2. **Kiểm tra làm sạch bảo toàn tên cửa hàng (`DIM_STORE`)**:
      ```sql
      SELECT store_id, store_name FROM gold.DIM_STORE ORDER BY store_id;
@@ -91,7 +91,7 @@ Mỗi hội đồng thường chỉ cho **10–15 phút** (gồm trình bày sli
 
 - **Thao tác chuyển pha ngay trước hội đồng** *(thể hiện tư duy kỹ sư tối ưu tài nguyên 16 GB RAM)*:
   ```bash
-  docker stop tcmart-airflow tcmart-airflow-db tcmart-mssql tcmart-steward
+  docker stop tcmart-airflow tcmart-airflow-db tcmart-mssql
   make up-bi
   ```
 
@@ -101,7 +101,7 @@ Mỗi hội đồng thường chỉ cho **10–15 phút** (gồm trình bày sli
   1. **TC-MART-DASHBOARD**: Tổng quan doanh thu thuần (`31.79 tỷ`), tiền bán gốc (`31.87 tỷ`), giảm giá (`74.04 triệu`), số hóa đơn (`41,375`), số lượng bán (`678,509`).
   2. **Báo cáo doanh thu**: Xu hướng doanh thu theo thời gian và cơ cấu theo cửa hàng/kênh.
   3. **Phân Tích Sản Phẩm**: Top sản phẩm, nhóm hàng đóng góp doanh thu & số lượng.
-  4. **Đối Soát & Kiểm Toán Nghiệp Vụ**: Tổng chênh lệch két ca thu ngân (`-9.99 tỷ`, phân bố `3,440 SURPLUS / 1,550 RISK_HIGH_SHORTAGE / 10 BALANCED`), biến động điểm Loyalty (`33.98 triệu` điểm) và tồn kho (`202.39 triệu` đơn vị).
+  4. **Đối Soát & Kiểm Toán Nghiệp Vụ**: Tổng chênh lệch két ca thu ngân (`-66.16 triệu`, phân bố chuẩn `4,444 BALANCED (88.9%) / 398 SHORTAGE / 106 SURPLUS / 52 RISK_HIGH_SHORTAGE`), biến động điểm Loyalty (`34.07 triệu` điểm trên đủ 4 hạng `MEMBER/SILVER/GOLD/PLATINUM`) và tồn kho bán cộng ngày mới nhất (`202.40 triệu` đơn vị).
 
 ---
 
@@ -111,7 +111,7 @@ Nếu phòng bảo vệ mất mạng, Docker khởi động chậm hoặc trình
 
 1. Mở ngay file [audit_kiem_tra_cheo_20261209_sau_khac_phuc.md](<file:///Users/macos/Document/Đồ%20án/document/Docs/6.%20Test/0.common/audit_kiem_tra_cheo_20261209_sau_khac_phuc.md>) để trình chiếu bảng đối chiếu 12 bảng Gold (`Run A == Run B v2`) và bảng đối chiếu 10/10 KPI Superset vs ClickHouse (sai lệch `0`).
 2. Mở bộ **15 ảnh chụp thật** trong [audit_20261209_images](<file:///Users/macos/Document/Đồ%20án/document/Docs/6.%20Test/0.common/audit_20261209_images>) (phủ đủ 4 dashboard Superset, ClickHouse, Airflow, MinIO, Data Steward).
-3. Chạy nhanh `make test` hoặc `mvn verify` trên terminal để chứng minh **168+ test cases tự động đang PASS 100%** không phụ thuộc mạng.
+3. Chạy nhanh `make test` hoặc `mvn verify` trên terminal để chứng minh **185/185 test cases tự động (154 Python + 8 Live Integration + 23 Java) đang PASS 100%** không phụ thuộc mạng.
 
 ---
 
@@ -142,7 +142,7 @@ Nếu phòng bảo vệ mất mạng, Docker khởi động chậm hoặc trình
 
 - **Trả lời trung thực** *(bám sát Bảng 2.14 Chương 2)*:
   - **Đã triển khai & kiểm chứng E2E**: Toàn bộ luồng POS 16 bảng nguồn → Bronze → Silver Iceberg → Gold 12 bảng ClickHouse (7 DIM SCD2 + 5 FACT) → Airflow 2 DAG → Java Data Steward UI → 4 Dashboard Superset (21 charts), cùng các bộ unit/integration test tự động.
-  - **Mức thiết kế / đề xuất hướng mở rộng**: Hỗ trợ thanh toán đa phương thức (split-tender) từ nguồn POS thật, lấy tỷ giá FX (USD/EUR) qua API thật, tự động hóa luồng E-commerce Customer 360 lên Airflow DAG, và mở rộng thêm bảng `FACT_GOODS_RECEIPT` ở tầng Gold.
+  - **Mức thiết kế / đề xuất hướng mở rộng**: Đã có sẵn `873` đơn Split-Tender (40% Tiền mặt + 60% Ví/QR) chạy E2E trên POS → Silver → Gold; hướng mở rộng tiếp theo là lấy tỷ giá FX (USD/EUR) qua API thời gian thực, tự động hóa luồng E-commerce Customer 360 lên Airflow DAG, và mở rộng thêm bảng `FACT_GOODS_RECEIPT` ở tầng Gold.
 
 ---
 
@@ -232,3 +232,15 @@ SELECT * FROM gold.DIM_CUSTOMER WHERE customer_code = 'CUST_DEMO_ERR';
 - **Kết quả mong đợi**:
   - `FACT_SALES` tăng thêm đúng `+1` dòng sạch (`500,000 ₫`), cập nhật ngay lên Superset khi chuyển sang Pha 3 và nhấn Refresh.
   - `DIM_CUSTOMER` trả về `0` dòng cho `CUST_DEMO_ERR` — chứng minh dữ liệu bẩn bị chặn hoàn toàn trước khi vào Gold.
+
+
+---
+
+## 6. Demo Khép Kín Nhanh Trên Data Steward UI (`make steward-revalidate`)
+
+1. Mở `http://192.168.0.105:8000`, chọn bộ lọc bảng `CUSTOMERS`, bấm **Sửa** trên 1 khách hàng vi phạm `DQ_CUST_02` (ví dụ hạ `loyalty_point_balance` về `1500`), nhập lý do bắt buộc và bấm **Lưu**.
+2. Chạy lệnh tái kiểm định nhanh trong 1 phiên Spark duy nhất (hoặc bấm Trigger DAG `tcmart_steward_fast_revalidate` trên Airflow):
+   ```bash
+   make steward-revalidate TABLES=CUSTOMERS
+   ```
+3. Tải lại Data Steward UI (số bản ghi `OPEN` của `CUSTOMERS` giảm đi 1) và truy vấn ClickHouse `gold.DIM_CUSTOMER` để xác nhận khách hàng vừa sửa đã xuất hiện với `is_current = 1` và `loyalty_tier = 'GOLD'`.
